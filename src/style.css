@@ -1,0 +1,15 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body { font-family: "Avenir Next", Futura, "Century Gothic", "Helvetica Neue", sans-serif; color: #fff; }
+body.live:not(.awake) { cursor: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#intro { position: fixed; inset: 0; border: 0; color: inherit; font: inherit; display: grid; place-content: center; gap: 1.6rem; text-align: center; cursor: pointer; background: radial-gradient(ellipse at center, #000a 0%, #0005 45%, #0000 75%); transition: opacity 1.4s, letter-spacing 1.4s; }
+#intro h1 { font-weight: 200; font-size: clamp(2rem, 8.5vw, 8rem); letter-spacing: 0.32em; margin-right: -0.32em; text-shadow: 0 0 40px #000c; }
+#intro p { font-size: clamp(0.8rem, 1.2vw, 1.05rem); letter-spacing: 0.14em; opacity: 0.9; text-shadow: 0 0 12px #000; }
+#intro small { font-size: 0.78rem; letter-spacing: 0.06em; opacity: 0.7; line-height: 1.8; text-shadow: 0 0 10px #000; }
+#intro:focus-visible p { text-decoration: underline; text-underline-offset: 0.4em; }
+#intro.gone { opacity: 0; pointer-events: none; }
+#info { position: fixed; left: 1.4rem; bottom: 1.4rem; font: 12px/1.65 ui-monospace, Menlo, monospace; white-space: pre; padding: 0.9rem 1.1rem; background: #000a; border-radius: 6px; display: none; }
+.hud #info { display: block; }
+#err { position: fixed; inset: 0; display: none; place-content: center; background: #000; padding: 2rem; text-align: center; }

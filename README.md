@@ -1,0 +1,172 @@
+# EIGENGRAU
+
+An endless, procedurally generated psychedelic demo for the browser: breaching whales, dancing cats, flower meadows, stained-glass cathedrals, fractals, GPU simulations, a million particles and four-dimensional solids, set to a synth soundtrack composed as it goes. Any of it may be repainted mid-shot as a Van Gogh, a mosaic or a jumper. It is Vite, TypeScript, WebGL2 and an AssemblyScript synth compiled to WASM, with no framework and no video files. Eigengrau is the grey you see with your eyes shut; this is not that.
+
+## Running it
+
+```sh
+npm install
+npm run dev       # compiles the synth, then starts Vite
+npm run build     # synth, type-check, bundle into dist/
+npm run preview   # serves dist/ (build first)
+```
+
+You need Node `^20.19` or `>=22.12` (Vite's requirement), and a browser with WebGL2, float render targets (`EXT_color_buffer_float`), AudioWorklet and WASM SIMD. A real GPU helps. Render resolution drops by itself when frames are missed.
+
+Click or press a key to start with sound.
+
+| Key | Action |
+| --- | --- |
+| Space, Right arrow | Skip to the next shot |
+| F, or double-click | Fullscreen |
+| M | Mute |
+| I | What am I looking at (HUD) |
+| N | New universe (new seed, reload) |
+| S | Next medium: impasto, pointillist, press, woodblock, leaded glass, bricks, knitted, neon, terminal, mosaic, watercolour (until the next shot) |
+| W | Next space warp (until the next shot) |
+| P | Postcard: saves the current frame as a PNG |
+
+It also plays along. Move the pointer and the camera leans, and particles follow; press or drag and the picture ripples, each ripple sounding a note from the current chord. Touch works the same way.
+
+## Sharing a universe
+
+The page puts a seed in the URL hash (`#k3f9qa`; any string will do). The seed determines the score: themes, tempo, music, shot list, palettes and transitions. Send the URL and the recipient gets the same programme from the beginning, not from where you were. It is not pixel-identical: simulations depend on frame timing and particle counts on the GPU. Changing the code, such as adding a scene, also reshuffles what a seed means. After editing the hash by hand, reload.
+
+## How it fits together
+
+```
+score -> transport/composer -> director -> shot = scene(s) + field + mix + warp + feedback + medium -> transition -> post
+```
+
+| Stage | File | Job |
+| --- | --- | --- |
+| Score | `src/score.ts` | Seeded, endless sequence of movements: theme (`src/words.ts`), tempo, sections (intro, build, drop, break, outro) and shots. Some themes carry a `cast`: scenes to visit in order, so the movement tells a story |
+| Transport | `src/audio/transport.ts` | Master clock. Composes a few seconds ahead, sound on or off, so picture and music share the same notes |
+| Composer | `src/audio/composer.ts` | Pure function from movement, section and bar to notes |
+| Synth | `assembly/synth.ts`, `src/audio/worklet.js` | WASM instruments and effects in an AudioWorklet |
+| Director | `src/director.ts` | Warms upcoming shots off-stage, changes them on the beat, renders what is showing |
+| Scenes | `src/scenes/`, `src/shaders/scenes/`, `src/shaders/mesh/` | What you see |
+| Field | `src/fields/fields.ts` | A live simulation that scenes wear as skin, light or landscape |
+| Mix and warp | `src/shaders/post/layer.glsl` | Combines up to two scenes (depth key, additive, lens, field mask, brightest), then bends the space (kaleidoscope, Droste, mirror folds, liquid lens, inversion, little planet, compound eye) |
+| Feedback | `src/shaders/post/feedback.glsl` | The previous frame, zoomed, rotated and hue-shifted |
+| Medium | `src/shaders/post/style.glsl` | Repaints the finished shot in one of eleven materials |
+| Transition | `src/shaders/post/transition.glsl` | Sixteen ways to leave a shot |
+| Post | `src/main.ts`, `src/shaders/post/` | Bloom, streaks, tone map, grain, title cards |
+
+## Scenes
+
+| id | What is going on |
+| --- | --- |
+| `petri` | The field itself, lit five ways |
+| `planet` | Sphere, torus, knot or capsule with the field as displaced skin |
+| `kifs` | Kaleidoscopic iterated function system, with a flight path carved through it |
+| `apollo` | Apollonian packing by repeated sphere inversion |
+| `bulb` | Mandelbulb and quaternion Julia sets |
+| `klein` | Pseudo-Kleinian limit set: box folds and inversions |
+| `gyroid` | Triply periodic surfaces: gyroid, Schwarz P, diamond |
+| `blackhole` | Null geodesics round a Schwarzschild black hole, with a Doppler-beamed disc |
+| `nebula` | Self-shadowed volumetric noise |
+| `city` | Grid-traversed towers whose windows run a cellular automaton |
+| `chrome` | Metaballs in chrome, glass or soap |
+| `hyper` | {p,q} tilings of the hyperbolic plane under Möbius translation |
+| `mandel` | Deep Mandelbrot zoom by perturbation around a BigInt reference orbit computed in a worker |
+| `quasi` | Quasicrystals as sums of standing waves, sharing a bed with plasma |
+| `tunnel` | The tunnel, with a morphing cross-section |
+| `rose` | Log-polar rose window of generated tracery |
+| `terrain` | Ridged-noise or field-driven landscape under a very large sun |
+| `pulsar` | Stacked pulse profiles of CP 1919, with hidden-line removal |
+| `retro` | Rotozoomer, copper bars, twister and a scroller |
+| `voxel` | 96³ three-dimensional cellular automaton, ray-walked |
+| `particles` | GPU particles: strange attractors, orbitals, Chladni figures, parametric surfaces, DNA, galaxy, flow, text |
+| `polytope` | 4D polytopes and Hopf fibrations in stereographic projection |
+| `swarm` | Instanced solids: phyllotaxis, plasma city, helix, torus murmuration, Menger sponge, urchin |
+
+The bright half of the programme:
+
+| id | What is going on |
+| --- | --- |
+| `meadow` | 240,000 blades of grass, 42,000 flowers, butterflies, and sometimes a rainbow |
+| `tree` | A branching tree that grows during the shot, blossoms, and sheds petals |
+| `butterflies` | Thousands of butterflies in a column, heart or garland; the field patterns their wings |
+| `shoal` | Tropical fish as a bait ball or a river |
+| `clouds` | Volumetric cumulus with hot-air balloons, and sometimes a whale |
+| `ocean` | Open water at sunset; something breaches every sixteen beats |
+| `jelly` | Jellyfish as glowing densities under shafts of light |
+| `koi` | A pond from above, with lilies and caustics |
+| `bubbles` | Ray-traced soap films with thin-film interference |
+| `marble` | Ebru marbling: drops and combs inverted exactly, per pixel |
+| `gem` | Cut stones with total internal reflection and dispersion |
+| `nave` | Endless cathedral; each light shaft is traced back to its pane of stained glass |
+| `library` | Borges' hexagonal galleries, with flying books |
+| `snow` | Crystals grown live with Reiter's cellular model |
+| `aurora` | Aurora over a frozen lake, a wood and one lit cabin |
+| `fireworks` | Shells on the half-beat over a city; every spark is a closed-form trajectory |
+| `lanterns` | Sky lanterns over a lake |
+| `dancers` | A crowd posed by inverse kinematics on the beat |
+| `neko` | Lucky cats, waving in time |
+| `candy` | Gummy bears, lollipops, doughnuts |
+| `peacock` | Feathers at the golden angle |
+| `ride` | The rainbow road |
+
+## Living fields
+
+| id | Simulation |
+| --- | --- |
+| `rd` | Gray-Scott reaction-diffusion |
+| `cyclic` | Griffeath's cyclic cellular automaton |
+| `life` | Life-like and Generations rules |
+| `wolfram` | Scrolling elementary cellular automata |
+| `smoothlife` | Life on a continuum |
+| `turing` | McCabe's multi-scale Turing patterns |
+| `wave` | Ripple tank |
+| `physarum` | Slime mould agents and their trails |
+| `fluid` | Grid fluid with advected dye |
+
+## Development URL parameters
+
+| Parameter | Effect |
+| --- | --- |
+| `scene=<id>` | Hold one shot indefinitely; skips the intro |
+| `scene=<id>:<variant>` | Or `variant=`. `particles`: mode names joined by `+` (`lorenz aizawa thomas halvorsen dadras chenlee orbital chladni knot supershape klein dna galaxy flow text shells heart flower`). `polytope`: `tesseract 16-cell 24-cell 600-cell 120-cell hopf hopf-rings duoprism`. `swarm`: `0` to `5`, in the table's order. `butterflies`: `1` to `3`. `shoal`: `0` or `1` |
+| `field=<id>` | Field to use (with `scene`) |
+| `b=<id>` | Second scene (with `scene`) |
+| `mix=<n>` | 0 solo, 1 depth key (default with `b`), 2 additive, 3 lens, 4 field mask, 5 brightest (with `scene`) |
+| `warp=<n>` | 0 none, then 1 to 7 in the order listed under "Mix and warp" (with `scene`) |
+| `style=<n>` | Medium: 0 none, then 1 to 11 in the order listed under S (with `scene`) |
+| `fb=<0..1>` | Feedback amount (with `scene`) |
+| `amt`, `pal`, `crt`, `beats` | Field strength, palette seed, CRT effect, shot length used for progress (with `scene`) |
+| `ft=<0..15>` | Force every transition in the running score to one type (no effect with `scene`) |
+| `start=<beat>` | Start the clock at this beat |
+| `seed=<string>` | Set the seed, overriding the hash |
+| `calm` | See below |
+| `nointro` | Skip the title screen; the first click or key press then starts sound |
+| `notitle` | No movement title cards |
+| `manual` | No animation loop or resolution scaling; drive it from `window.__demo` (`shoot`, `bench`, `soak` in `src/main.ts`) |
+
+Example: `?scene=particles:lorenz+aizawa&warp=1&fb=0.7`
+
+## Adding a scene
+
+1. Create `src/shaders/scenes/yourname.glsl`:
+
+```glsl
+#include frag
+vec4 render(vec2 p){          // p: centred, y runs -1..1
+  return vec4(pal(length(p) - uTime * 0.2), 1.0);   // linear HDR rgb; alpha 1 = solid, 0 = see-through
+}
+#include scenefoot
+```
+
+2. Add one entry to `SCENES` in `src/scenes/index.ts`:
+
+```ts
+frag('yourname', { cost: 1, front: true, field: [0, 1], scale: 1, tags: ['math'] }),
+```
+
+`cost` (about 1 cheap to 3 heavy) decides what can share the screen, `back` and `front` how it layers, `scale` its render resolution, and `tags` which themes favour it. Uniforms are listed in `src/shaders/lib/common.glsl`. Scenes built from real geometry extend `Outdoor` in `src/scenes/gardens.ts`. View it with `?scene=yourname`.
+
+## Photosensitivity
+
+This demo contains flashing light, strobing patterns and rapid motion. If you have photosensitive epilepsy, or suspect you might, do not run it.
+
+With the `prefers-reduced-motion` system setting, or `?calm`, the visual response to kick, snare and hat drops to 35%, the flash on phase changes is turned off, and white-out and glitch transitions become plain fades. It is calmer, not still, and not certified safe: fast cuts, camera motion and most of the rest remain. The setting is read once, when the page loads.

@@ -1,0 +1,2 @@
+vec3 track(float s){ return vec3(2.6*sin(.31*s+1.)+1.2*sin(.73*s),1.9*sin(.27*s+2.)+.9*sin(.61*s+.5),s); }
+void frame(float s,out vec3 c,out vec3 T,out vec3 X,out vec3 Y){ c=track(s); vec3 a=track(s-.05),b=track(s+.05); T=normalize(b-a); vec3 cv=(a+b-2.*c)/.0025; Y=normalize(vec3(cv.x*.9,1.,0.)); float r=1.9*sin(.13*s+.7)*smoothstep(.2,.8,sin(.13*s+.7)*sin(.13*s+.7)); X=normalize(cross(T,Y)); Y=cross(X,T); vec3 x=X*cos(r)+Y*sin(r); Y=cross(x,T); X=x; }
