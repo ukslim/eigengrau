@@ -35,7 +35,7 @@ npm run build     # synth, type-check, bundle into dist/
 npm run preview   # serves dist/ (build first)
 ```
 
-You need Node `^20.19` or `>=22.12` (Vite's requirement), and a browser with WebGL2, float render targets (`EXT_color_buffer_float`), AudioWorklet and WASM SIMD. A real GPU helps. Render resolution drops by itself when frames are missed.
+You need Node `^20.19` or `>=22.12` (Vite's requirement), and a browser with WebGL2, float render targets (`EXT_color_buffer_float`), AudioWorklet and WASM SIMD. A real GPU helps. Render resolution drops by itself when frames are missed. Touch devices and weaker GPUs also get fewer particles and less grass.
 
 Click or press a key to start with sound.
 

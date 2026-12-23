@@ -21,6 +21,12 @@ float sat(float x){ return clamp(x,0.,1.); }
 vec3 sat3(vec3 x){ return clamp(x,0.,1.); }
 float lum(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
 
+// NaN and Inf by bit pattern. Shader compilers may assume neither exists and quietly drop `x!=x`, isnan() or !(x<k); they cannot drop this.
+bool finite(vec4 c){ return all(notEqual(floatBitsToUint(c)&0x7f800000u,uvec4(0x7f800000u))); }
+vec4 clean(vec4 c){ return finite(c)?c:vec4(0); }
+// for multisampled geometry: at the edge of a sliver, varyings are extrapolated far outside the triangle and the shading explodes
+vec4 bounded(vec4 c){ return clamp(clean(c),vec4(0),vec4(vec3(40.),1.)); }
+
 uint pcg(uint v){ uint s=v*747796405u+2891336453u; uint w=((s>>((s>>28u)+4u))^s)*277803737u; return (w>>22u)^w; }
 float h11(float p){ return float(pcg(floatBitsToUint(p+17.31)))/4294967295.; }
 float h21(vec2 p){ return float(pcg(floatBitsToUint(p.x+17.31)^pcg(floatBitsToUint(p.y+3.17))))/4294967295.; }

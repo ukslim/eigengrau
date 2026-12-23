@@ -12,8 +12,8 @@ void main(){
   float zt=uFrame*.0004,zi=floor(zt); float n=mix(tile(vUv,4.,zi+uSeed*9.),tile(vUv,4.,zi+1.+uSeed*9.),smoothstep(0.,1.,zt-zi));
   vec2 flow=vec2(sin(TAU*(vUv.y*2.+uSeed)),cos(TAU*(vUv.x*2.+uSeed)))*uK2.x*px;
   vec2 u=vUv-flow;
-  vec2 c=texture(uState,u).rg;
-  vec2 l=-c;
+  vec2 c=state(u).rg;
+  vec2 l=-texture(uState,u).rg; // the flow is under half a texel, so the ring survives nearest filtering
   l+=.2*(texture(uState,u+vec2(px.x,0)).rg+texture(uState,u-vec2(px.x,0)).rg+texture(uState,u+vec2(0,px.y)).rg+texture(uState,u-vec2(0,px.y)).rg);
   l+=.05*(texture(uState,u+px).rg+texture(uState,u-px).rg+texture(uState,u+vec2(px.x,-px.y)).rg+texture(uState,u+vec2(-px.x,px.y)).rg);
   vec2 fk=mix(uK.xy,uK.zw,smoothstep(.3,.7,n));
@@ -24,4 +24,5 @@ void main(){
   vec2 s=h22(vec2(floor(uBeat),uSeed)); vec2 q=abs(fract(vUv-s+.5)-.5);
   c.y+=.25*uKick*uK2.y*smoothstep(.03,.0,length(q));
   outColor=vec4(clamp(c,0.,1.),0,0);
+  outColor=clean(outColor);
 }

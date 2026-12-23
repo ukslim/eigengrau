@@ -16,4 +16,5 @@ void main(){
   }
   float b=texture(uDye,vUv).r; v.y+=uDt*b*uK.z;
   outColor=vec4(v*.999,0,0);
+  outColor=clean(outColor);
 }

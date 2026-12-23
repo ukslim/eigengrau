@@ -33,5 +33,5 @@ vec3 paint(vec2 fc){
 }
 void main(){
   U=max(uRes.y/1080.,.5); vec4 o=texture(uX,vUv); vec2 p=(vUv*2.-1.)*vec2(uRes.x/uRes.y,1.); float R=uReveal*2.9,d=length(p)+.12*(tn(vec3(p*4.,uSeed*9.))-.5); float k=smoothstep(R,R-.05,d); if(k<=0.){ outColor=o; } else outColor=vec4(mix(o.rgb,paint(gl_FragCoord.xy),k),o.a);
-  if(!(dot(outColor.rgb,vec3(1))<1e4)) outColor=vec4(0,0,0,o.a);
+  if(!finite(outColor)) outColor=vec4(0,0,0,o.a); outColor.rgb=min(outColor.rgb,1e3);
   if(uReveal<1.) outColor.rgb+=pal(.55)*exp(-abs(d-R)*22.)*2.2*(1.-uReveal); }

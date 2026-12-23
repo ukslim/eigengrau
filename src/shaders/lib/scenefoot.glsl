@@ -2,6 +2,6 @@
 void main(){
   vec2 p=(gl_FragCoord.xy*2.-uRes)/uRes.y;
   vec4 c=render(p);
-  if(!(c.x>=0.&&c.y>=0.&&c.z>=0.)) c=vec4(0.);
+  c=clean(c); if(min(c.x,min(c.y,c.z))<0.) c=vec4(0.);
   outColor=vec4(min(c.rgb,vec3(40.)),sat(c.a));
 }

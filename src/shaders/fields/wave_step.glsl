@@ -14,4 +14,5 @@ void main(){
   vec2 q=abs(fract(vUv-h22(vec2(floor(uBeat),uSeed+1.))+.5)-.5);
   h+=.22*uKick*exp(-dot(q,q)*2500.);
   outColor=vec4(clamp(h,-2.,2.),c.r,mix(c.b,abs(h),.05),0);
+  outColor=clean(outColor);
 }

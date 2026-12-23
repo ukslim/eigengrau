@@ -36,10 +36,11 @@ interface SimpleSpec {
 class Simple extends Base {
   private s: PingPong; private pStep: Program; private pOut: Program;
   constructor(g: G, id: string, private spec: SimpleSpec) {
-    const a = g.program(spec.step), b = g.program(spec.out);
+    const byHand = spec.filter === 'linear' && spec.fmt.endsWith('32f') && !g.floatLinear, defs: Record<string, number> = byHand ? { NO_FLOAT_LINEAR: 1 } : {};
+    const a = g.program(spec.step, 'quad', defs), b = g.program(spec.out, 'quad', defs);
     super(g, id, [a, b], spec.outSize ?? 1024, spec.warm);
     this.pStep = a; this.pOut = b;
-    this.s = new PingPong(g, spec.size, spec.size, { fmt: spec.fmt, filter: spec.filter, wrap: 'repeat', mips: spec.mips });
+    this.s = new PingPong(g, spec.size, spec.size, { fmt: spec.fmt, filter: byHand ? 'nearest' : spec.filter, wrap: 'repeat', mips: spec.mips });
   }
   private run(base: Uniforms, init: number, gate: number) {
     this.g.pass(this.pStep, this.s.write, { ...base, uState: this.s.read.tex, uFrame: this.frame, uInit: init, uK: this.spec.k, uK2: this.spec.every ? [gate, ...this.spec.k2.slice(1)] : this.spec.k2 });

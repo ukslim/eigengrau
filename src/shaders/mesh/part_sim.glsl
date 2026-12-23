@@ -6,7 +6,7 @@ uniform sampler2D uPosT, uVelT, uTextPts;
 uniform int uMode; uniform float uInit, uTick, uJolt; uniform vec4 uQ;  // mode + its parameters
 const int LORENZ=0,AIZAWA=1,THOMAS=2,HALV=3,DADRAS=4,CHENLEE=5,ORBITAL=6,CHLADNI=7,KNOT=8,SUPER=9,KLEIN=10,DNA=11,GALAXY=12,FLOW=13,TEXT=14,SHELLS=15,HEART=16,FLOWER=17; uniform vec4 uAttr;
 vec4 R(vec2 c,float k){ uint a=pcg(uint(c.x)+uint(c.y)*4096u+pcg(uint(k)*7919u)); uint b=pcg(a),d=pcg(b); return vec4(float(a),float(b),float(d),float(pcg(d)))/4294967295.; }
-vec3 gauss(vec4 r){ float m=sqrt(-2.*log(r.x+1e-7)),n=sqrt(-2.*log(r.z+1e-7)); return vec3(m*cos(TAU*r.y),m*sin(TAU*r.y),n*cos(TAU*r.w)); }
+vec3 gauss(vec4 r){ float m=sqrt(max(-2.*log(r.x+1e-7),0.)),n=sqrt(max(-2.*log(r.z+1e-7),0.)); return vec3(m*cos(TAU*r.y),m*sin(TAU*r.y),n*cos(TAU*r.w)); }
 // each attractor: p in display space (~unit), returns velocity in display space
 vec3 attr(int m,vec3 p,out float dt){
   vec3 q; vec4 k=1.+(uQ-.5)*.09;
@@ -52,7 +52,7 @@ void main(){
   vec3 p=P.xyz,v=V.xyz,o=p; float dt;
   if(uMode<=CHENLEE){
     vec3 k1=attr(uMode,p,dt); dt*=1.+uKick*.8; vec3 k2=attr(uMode,p+k1*dt*.5,dt); dt*=1.+uKick*.8; p+=k2*dt; P.w-=1./60.;
-    float s=length(p); if(!(s<3.2)||P.w<0.||s<1e-4){ vec4 q=texelFetch(uPosT,ivec2(r.xy*vec2(textureSize(uPosT,0))),0); p=(dot(q.xyz,q.xyz)<5.&&dot(q.xyz,q.xyz)>1e-6?q.xyz:gauss(r)*.3)+gauss(r.wzyx)*.012; P.w=4.+id.y*9.; o=p; }
+    float s=length(p); if(!finite(vec4(p,s))||s>3.2||P.w<0.||s<1e-4){ vec4 q=texelFetch(uPosT,ivec2(r.xy*vec2(textureSize(uPosT,0))),0); p=(dot(q.xyz,q.xyz)<5.&&dot(q.xyz,q.xyz)>1e-6?q.xyz:gauss(r)*.3)+gauss(r.wzyx)*.012; P.w=4.+id.y*9.; o=p; }
     v=mix(v,(p-o)*60.,.3);
   } else if(uMode==ORBITAL){
     for(int i=0;i<3;i++){ vec4 q=R(floor(c),uTick*3.+float(i)+7.); float w=length(p); vec3 np=p+gauss(q)*mix(.05,.16,step(.7,q.w)); if(w>1.8) np*=.9; float a=psi2(np,uQ.x)/(psi2(p,uQ.x)+1e-12); if(q.x*.999<a) p=np; }
@@ -67,5 +67,6 @@ void main(){
     vec3 g=target(uMode,id,uTime); vec3 a=(g-p)*mix(9.,34.,id.w); v+=a/60.; v*=.86; v+=(curl(p*2.3+uTime*.2)*(.03+.5*uJolt)+normalize(p+1e-4)*uJolt*.7)*.35; p+=v/60.*1.6;
   }
   if(uAttr.w>.001){ vec3 q=uAttr.xyz-p; float l=dot(q,q); vec3 k=q*exp(-l*5.)*.055+cross(q,vec3(.2,1.,.3))*exp(-l*7.)*.05; p+=k*uAttr.w; v+=k*uAttr.w*20.; } // the viewer's hand
+  if(!finite(vec4(p,dot(v,v)))){ p=gauss(id)*.42; v=vec3(0); V.w=0.; }
   oPos=vec4(p,P.w); oVel=vec4(v,mix(V.w,length(v),.1));
 }

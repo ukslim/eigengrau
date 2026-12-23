@@ -10,6 +10,12 @@ export interface TargetOpts {
   fmt?: Fmt; count?: number; filter?: 'linear' | 'nearest'; wrap?: 'repeat' | 'clamp' | 'mirror'; mips?: boolean;
 }
 
+/** Resolution scaling cannot thin out particles or grass, so weaker GPUs start with fewer. iPads hide behind the same renderer name as a Mac: ask about touch too. */
+export function strongGpu(gl: WebGL2RenderingContext) {
+  const card = String(gl.getExtension('WEBGL_debug_renderer_info') ? gl.getParameter(0x9246) : '');
+  return !/Intel|Mali|Adreno|PowerVR|SwiftShader/i.test(card) && !matchMedia('(pointer: coarse)').matches;
+}
+
 export class G {
   readonly gl: WebGL2RenderingContext;
   readonly parallel: { COMPLETION_STATUS_KHR: number } | null;

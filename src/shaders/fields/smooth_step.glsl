@@ -19,4 +19,5 @@ void main(){
   vec2 q=abs(fract(vUv-h22(vec2(floor(uBeat/2.),uSeed+1.))+.5)-.5);
   if(uKick>.85&&length(q)<.05) s=max(s,step(.5,tile(vUv,30.,uFrame)));
   outColor=vec4(s,max(s,me.g*.985),n,0);
+  outColor=clean(outColor);
 }

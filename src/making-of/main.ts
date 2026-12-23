@@ -1,7 +1,7 @@
 /** The film: a soundtrack, a clock, the real engine underneath and a sheet of drawings on top. */
 import './making-of.css';
 import { countProgress } from '../analytics';
-import { G } from '../core/gl';
+import { G, strongGpu } from '../core/gl';
 import { LEAN, POINT } from '../core/camera';
 import type { Ctx, Frame } from '../core/types';
 import { Renderer } from '../renderer';
@@ -18,7 +18,7 @@ const asset = (f: string) => `${import.meta.env.BASE_URL}making-of/${f}`, mmss =
 async function boot() {
   FORCE.calm = calm; const stage = $('#stage'), live = $<HTMLCanvasElement>('#live'), root = document.documentElement, res = await fetch(asset('film.json')); if (!res.ok) throw new Error('The soundtrack timings are missing: run node tools/making-of/build.mjs');
   const film = (await res.json()) as Film, cue = new Cue(film), g = new G(live), ink = new Ink($<HTMLCanvasElement>('#ink')), R = new Renderer(g, { calm, manual }); R.fade = 1;
-  const card = String(g.gl.getExtension('WEBGL_debug_renderer_info') ? g.gl.getParameter(0x9246) : ''), strong = !/Intel|Mali|Adreno|SwiftShader/i.test(card), ctx: Ctx = { g, quality: { particles: strong ? 1024 : 512, heavy: strong } };
+  const card = String(g.gl.getExtension('WEBGL_debug_renderer_info') ? g.gl.getParameter(0x9246) : ''), strong = strongGpu(g.gl), ctx: Ctx = { g, quality: { particles: strong ? 1024 : 512, heavy: strong } };
   const reel = new Reel(ctx, shots(cue), film.bpm / 60);
   const props: Props = { snow: {}, mandel: new Map(), digits: null, sheets: Array.from({ length: 6 }, (_, i) => Object.assign(new Image(), { decoding: 'async', src: asset(`sheet${i + 1}.jpg`) })), gpu: card.replace(/^ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?/, '').replace(/,.*$|\)$/g, ''), size: () => [live.width, live.height], particles: ctx.quality.particles ** 2, view: () => ((reel.cur?.shot?.layers[0].inst as unknown as { view?: number })?.view ?? 1) };
   const sums = new Worker(new URL('./sums.worker.ts', import.meta.url), { type: 'module' }); let sumsLeft = 31; sums.onmessage = (e) => { const d = e.data; sumsLeft--; if (d.kind === 'snow') props.snow[d.wrong ? 'wrong' : 'right'] = d; else if (d.kind === 'digits') props.digits = d; else { const c = document.createElement('canvas'); c.width = d.W; c.height = d.H; c.getContext('2d')!.putImageData(new ImageData(d.px, d.W, d.H), 0, 0); props.mandel.set(`${d.single ? 's' : 'd'}${d.level}`, c); } }; sums.postMessage(0);

@@ -36,5 +36,5 @@ void main(){
     float r=length(p)+1e-4,a=atan(p.y,p.x); float v=fract(a/TAU*2.+log(r)*.55+uTs); c=edge(m,v*.75+.25*sat(r*.5),.07); }
   else { // radial feedback bloom through sparks
     float l=lum(B(u).rgb); float k=sat(m*2.2-1.2+l*1.4*m); c=mix(A(.5+(u-.5)*(1.-.25*m)),B(u),smoothstep(0.,1.,k)); }
-  outColor=c;
+  outColor=clean(c);
 }

@@ -6,4 +6,5 @@ void main(){
   vec3 c=a*(d*.9+.12)+uKeys[2]*pow(sat(dot(R,L)),40.)*2.5+pal(.5+R.y*.4)*env*.5*(.25+pow(1.-z,2.));
   float pu=exp(-abs(fract(vU.x*.5+vH*3.-uBeat*.25)-.5)*16.); c+=pal(vH+.45)*pu*(1.2+3.5*uKick)+a*smoothstep(.35,0.,abs(s))*uGlass*(.8+uBass);
   float D=length(uCamPos-vP); float fg=exp(-D*.13); o=vec4(c*fg,fg);
+  o=bounded(o);
 }

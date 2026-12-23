@@ -29,6 +29,6 @@ void main(){
   else if(uWarp==7){ // hex cells, each a facet of a compound eye
     vec2 s=vec2(1.,1.7320508)*mix(.16,.42,uW.x); vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5; vec2 g=dot(a,a)<dot(b,b)?a:b; vec2 c=p-g; float k=.75+.35*sin(uTime*.4+length(c)*3.); p=c*.75+g*(1.+1.3*k*w); float hx=max(abs(g.x),dot(abs(g),vec2(.5,.8660254)))/s.x; tint*=smoothstep(.5,.45,hx)*1.1; }
   if(uWarp!=0) p=mir(p);
-  vec4 c=comp(p); c.rgb*=tint*uExpo; if(!(dot(c,vec4(1))<1e4)) c=vec4(0); // one NaN would bloom into a black screen
+  vec4 c=comp(p); c.rgb*=tint*uExpo; c=clamp(clean(c),vec4(0),vec4(vec3(1e3),1.)); // one NaN would bloom into a wall of black squares
   outColor=c;
 }

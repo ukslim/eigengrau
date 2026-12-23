@@ -1,6 +1,6 @@
 import './style.css';
 import { countMinutes, countOnce } from './analytics';
-import { G } from './core/gl';
+import { G, strongGpu } from './core/gl';
 import type { Ctx, Frame } from './core/types';
 import { customShot, FORCE, MIXES, Score, STYLES, TRANSITIONS, WARPS, type Movement } from './score';
 import { Transport } from './audio/transport';
@@ -21,7 +21,7 @@ async function boot() {
   const canvas = $<HTMLCanvasElement>('#c'), g = new G(canvas);
   const fit = () => { const dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, 2560 / (innerWidth * dpr), 1440 / (innerHeight * dpr)); const w = Math.round((innerWidth * dpr * k) / 2) * 2, h = Math.round((innerHeight * dpr * k) / 2) * 2; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } };
   fit(); addEventListener('resize', fit); canvas.addEventListener('webglcontextlost', () => location.reload());
-  const strong = !/Intel|Mali|Adreno|SwiftShader/i.test(String(g.gl.getExtension('WEBGL_debug_renderer_info') ? g.gl.getParameter(0x9246) : '')); const ctx: Ctx = { g, quality: { particles: strong ? 1024 : 512, heavy: strong } };
+  const strong = strongGpu(g.gl); const ctx: Ctx = { g, quality: { particles: strong ? 1024 : 512, heavy: strong } };
   const score = new Score(seed), tr = new Transport(score, manual, +(q.get('start') ?? 0)), solo = q.has('scene') ? customShot(q, seed) : undefined, R = new Renderer(g, { calm, manual }), D = new Director(ctx, score, solo); const title = (m: Movement) => { if (!q.has('notitle')) R.showTitle(m.theme.title, m.theme.sub); }; D.onMovement = (m) => { if (document.body.classList.contains('live')) title(m); };
   let acc = 0, ticks = 0, energy = 0.3, live = false, frames = 0, held = 0, card = false;
   const frame = (dt: number) => {

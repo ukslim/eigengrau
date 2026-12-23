@@ -16,4 +16,5 @@ void main(){
   v+=st*(1.+uKick*.8);
   v=v/(1.+.035*abs(v)*abs(v)*3.); v*=.992;
   outColor=vec4(clamp(v,-1.5,1.5),hue,0,0);
+  outColor=clean(outColor);
 }
