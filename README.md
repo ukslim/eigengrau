@@ -1,6 +1,30 @@
 # EIGENGRAU
 
-An endless, procedurally generated psychedelic demo for the browser: breaching whales, dancing cats, flower meadows, stained-glass cathedrals, fractals, GPU simulations, a million particles and four-dimensional solids, set to a synth soundtrack composed as it goes. Any of it may be repainted mid-shot as a Van Gogh, a mosaic or a jumper. It is Vite, TypeScript, WebGL2 and an AssemblyScript synth compiled to WASM, with no framework and no video files. Eigengrau is the grey you see with your eyes shut; this is not that.
+An endless psychedelic demo that makes itself up as it goes, running live in your browser. It is also an experiment: what does Claude Opus 5.6 do with a small, ambitious prompt and free rein?
+
+**[Watch the demo](https://john.hartnup.uk/eigengrau/)** · **[Watch the making-of](https://john.hartnup.uk/eigengrau/making-of.html)** (ten minutes, narrated)
+
+[![The word EIGENGRAU beside a huge flower of peacock feathers in magenta, gold and orange](public/share.jpg)](https://john.hartnup.uk/eigengrau/)
+
+> **Warning:** contains flashing light, strobing patterns and rapid motion. See [Photosensitivity](#photosensitivity).
+
+## The experiment
+
+This was the brief:
+
+> Create me an infinitely generating procedurally generated psychedelic demo, running in a modern browser. Use vite, typescript, no JS framework, webgl, wasm if it helps. Make it as spectacular and technically impressive as you can. Use every trick in the book - fractals, cellular autonoma, plasma, 3D, 2D, wireframe, combined, remixed. Let it transition from scene to scene combining the elements in different ways so the viewer never gets bored. Don't be constrained by what I've described - go wild. Be inspired by nature, science, maths, philosophy, chemistry, high and low culture.
+
+Claude also had permission to check its own work in a headless browser, and to hand simpler jobs to Claude Sonnet. When the first version was finished, it got one more nudge:
+
+> Use the rest of [the token limit] to amp this up and make it even more joyfully spectacular and beautiful. Don't be constrained by old-school size limits, this is a modern website delivered to people with broadband.
+
+Nobody asked for whales, a cathedral, hyperbolic tilings, a knitted finish or a dancing crowd. Claude chose the scenes, the music, the name and the structure, and wrote all the code. A third prompt asked for a ten-minute film boasting about how it was done, and Claude wrote, scored and animated that too. This README is also its work.
+
+Eigengrau is the grey you see with your eyes shut. This is not that.
+
+## What you get
+
+Breaching whales, dancing cats, flower meadows, stained-glass cathedrals, fractals, living simulations, up to a million particles and four-dimensional solids, set to a synth soundtrack composed as it plays. Any of it may be repainted mid-shot as a Van Gogh, a mosaic or a jumper. The tools are Vite, TypeScript, WebGL2 and an AssemblyScript synth compiled to WASM. There is no framework, and there are no video, model or texture files.
 
 ## Running it
 
@@ -30,7 +54,7 @@ It also plays along. Move the pointer and the camera leans, and particles follow
 
 ## The making of
 
-`making-of.html` is a ten-minute narrated film about how all this was made: open <http://localhost:5173/making-of.html> with `npm run dev`, or `dist/making-of.html` through any web server. There is no video in it. The demo's own engine draws the scenes live, with diagrams on top, timed to a pre-mixed soundtrack.
+[`making-of.html`](https://john.hartnup.uk/eigengrau/making-of.html) is a ten-minute narrated film about how all this was made. To see it locally, run `npm run dev` and open <http://localhost:5173/making-of.html>. There is no video in it. The demo's own engine draws the scenes live, with diagrams on top, timed to a pre-mixed soundtrack.
 
 Space or K plays and pauses, Left and Right move five seconds, Up and Down move by chapter, C toggles captions, M mutes, F is fullscreen.
 
@@ -194,3 +218,15 @@ frag('yourname', { cost: 1, front: true, field: [0, 1], scale: 1, tags: ['math']
 This demo contains flashing light, strobing patterns and rapid motion. If you have photosensitive epilepsy, or suspect you might, do not run it.
 
 With the `prefers-reduced-motion` system setting, or `?calm`, the visual response to kick, snare and hat drops to 35%, the flash on phase changes is turned off, and white-out and glitch transitions become plain fades. It is calmer, not still, and not certified safe: fast cuts, camera motion and most of the rest remain. The setting is read once, when the page loads.
+
+## Publishing
+
+Every push to `main` is built and published to GitHub Pages by [this workflow](.github/workflows/pages.yml). Pull requests are built but not published.
+
+The published site counts visits with [GoatCounter](https://www.goatcounter.com/), which uses no cookies: page views, demo starts, how many minutes it stays on screen, and how far through the film people get. Nothing is counted in development.
+
+`dist/` is a static site with relative paths, so it works from any host or sub-folder. If you publish a copy, change or remove the GoatCounter plugin in `vite.config.ts`, or your visitors will be counted in my statistics. Change the `john.hartnup.uk` addresses in `index.html` and `making-of.html` and the paths in `public/404.html` as well.
+
+## Licence
+
+Public domain, under the [Unlicense](LICENSE).

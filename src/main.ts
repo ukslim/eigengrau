@@ -1,4 +1,5 @@
 import './style.css';
+import { countMinutes, countOnce } from './analytics';
 import { G } from './core/gl';
 import type { Ctx, Frame } from './core/types';
 import { customShot, FORCE, MIXES, Score, STYLES, TRANSITIONS, WARPS, type Movement } from './score';
@@ -32,7 +33,7 @@ async function boot() {
   const info = $('#info'), hud = () => { const n = D.cur!, x = n.spec, b = D.next, ph = [...x.phases].reverse().find((p) => p.at <= tr.beat - n.start) ?? x.phases[0]; info.textContent = [`seed      ${seed}`, `movement  ${n.m.theme.title} · ${n.m.bpm} bpm · ${score.at(tr.beat).s.kind}`, `scene     ${x.a}${x.b ? ` + ${x.b} (${MIXES[x.mix]})` : ''}`, `field     ${x.field}`, `warp      ${WARPS[FORCE.warp ?? ph.warp]}${ph.fb ? ' + feedback' : ''}`, `medium    ${STYLES[FORCE.style ?? ph.style]}`, `palette   ${x.palette.name}`, b ? `next      ${b.spec.a} via ${TRANSITIONS[b.spec.trans]} in ${Math.max(0, Math.ceil(b.start - tr.beat))} beats` : '', `gpu       ${R.gpuMs.toFixed(1)} ms @ ${(R.rs * 100).toFixed(0)}%  ${canvas.width}×${canvas.height}`].join('\n'); };
 
   // --- controls
-  const intro = $('#intro'), begin = async () => { if (intro.classList.contains('gone')) return; intro.classList.add('gone'); document.body.classList.add('live'); if (D.cur && !solo) title(D.cur.m); try { await tr.start(); } catch (e) { console.error('audio failed', e); } };
+  const intro = $('#intro'), begin = async () => { if (intro.classList.contains('gone')) return; intro.classList.add('gone'); document.body.classList.add('live'); countOnce('started', 'started'); countMinutes(); if (D.cur && !solo) title(D.cur.m); try { await tr.start(); } catch (e) { console.error('audio failed', e); } };
   intro.addEventListener('click', (e) => { if (!(e.target as Element).closest('a')) void begin(); }); let idle = 0; const wake = () => { document.body.classList.add('awake'); clearTimeout(idle); idle = window.setTimeout(() => document.body.classList.remove('awake'), 2200); }; addEventListener('pointermove', wake);
   // the picture is an instrument: lean to look, press to ripple, drag to play
   let lx = 0, ly = 0, lt = 0; const touch = (e: PointerEvent, hit: boolean) => {

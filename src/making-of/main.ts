@@ -1,5 +1,6 @@
 /** The film: a soundtrack, a clock, the real engine underneath and a sheet of drawings on top. */
 import './making-of.css';
+import { countProgress } from '../analytics';
 import { G } from '../core/gl';
 import { LEAN, POINT } from '../core/camera';
 import type { Ctx, Frame } from '../core/types';
@@ -59,7 +60,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && playing) void (navigator as any).wakeLock?.request('screen').catch(() => {}); });
 
   if (T > 0) poster.classList.add('gone'); render(T, 0, 1);
-  if (!manual) { let last = performance.now(); const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (playing) { T += dt; const off = audio.currentTime - T; T = Math.abs(off) > 0.12 ? audio.currentTime : T + off * 0.06; T = Math.min(T, film.dur); } if (poster.classList.contains('gone') || dt === 0) render(T, dt, 1); else { render(0, 0, 1); ink.begin(); } }; requestAnimationFrame(loop); }
+  if (!manual) { let last = performance.now(); const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (playing) { T += dt; const off = audio.currentTime - T; T = Math.abs(off) > 0.12 ? audio.currentTime : T + off * 0.06; T = Math.min(T, film.dur); countProgress(T, film.dur); } if (poster.classList.contains('gone') || dt === 0) render(T, dt, 1); else { render(0, 0, 1); ink.begin(); } }; requestAnimationFrame(loop); }
   Object.defineProperty((window as any).__film, 't', { get: () => T });
   Object.assign((window as any).__film, { film, cue, reel, R, go, start, stop, audio, props,
     /** For checking: arrive at a moment the way a viewer would, by playing up to it, and leave it on screen. */
