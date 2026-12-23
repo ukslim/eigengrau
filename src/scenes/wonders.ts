@@ -5,10 +5,10 @@ import type { Rng } from '../core/rng';
 /** Cut stones: a convex solid is just a list of planes, so a ray can bounce around inside one for free. */
 export class Gem implements SceneInst {
   private p: Program; private planes = new Float32Array(64 * 4); private n = 0;
-  constructor(private ctx: Ctx, r: Rng) {
+  constructor(private ctx: Ctx, r: Rng, only?: string) {
     this.p = ctx.g.program('gem'); const add = (x: number, y: number, z: number, d: number) => { const l = Math.hypot(x, y, z); this.planes.set([x / l, y / l, z / l, d / (l === 0 ? 1 : 1)], this.n++ * 4); };
     const ring = (k: number, el: number, d: number, off = 0) => { for (let i = 0; i < k; i++) { const a = ((i + off) / k) * Math.PI * 2; add(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el), d); } };
-    const cut = r.int(0, 4), D = Math.PI / 180;
+    const any = r.int(0, 4), cut = only === 'emerald' ? 2 : any, D = Math.PI / 180;
     if (cut <= 1) { const N = r.pick([8, 8, 6, 9]); add(0, 1, 0, 0.36); ring(N, 34.5 * D, 0.72); ring(N, 21 * D, 0.525, 0.5); ring(N, 42 * D, 0.795, 0.5); ring(N, -40.8 * D, 0.74); ring(N, -43.5 * D, 0.775, 0.5); } // brilliant
     else if (cut === 2) { add(0, 1, 0, 0.42); for (const [e, d] of [[25, 0.66], [45, 0.83], [62, 0.93], [-30, 0.72], [-46, 0.8], [-62, 0.88]]) { ring(4, e * D, d); ring(4, e * D, d * 1.18, 0.5); } } // emerald
     else if (cut === 3) for (let i = 0; i < 34; i++) { const y = 1 - (2 * (i + 0.5)) / 34, a = i * 2.39996, q = Math.sqrt(1 - y * y); add(q * Math.cos(a), y, q * Math.sin(a), 0.8 + 0.04 * r.next()); } // fibonacci

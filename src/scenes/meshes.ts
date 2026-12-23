@@ -15,6 +15,7 @@ type Mode = keyof typeof MODES;
 
 /** A million GPU particles whose governing law is swapped mid-flight. */
 export class Particles implements SceneInst {
+  /** hold this entry of `modes` instead of changing on the beat */ law?: number;
   private s: PingPong; private sim: Program; private draw: Program; private back: Program; private n: number; private booted = false; private warm = 240;
   private modes: Mode[]; private q: number[][]; private pts: TexVal | null = null; private cur = -1; private jolt = 0; private ph: number; private el: number; private hue: number; private hold: number;
   constructor(private ctx: Ctx, r: Rng, only?: string) {
@@ -23,16 +24,17 @@ export class Particles implements SceneInst {
     this.s = new PingPong(g, this.n, this.n, { fmt: 'rgba32f', filter: 'nearest', count: 2 });
     const groups: Mode[][] = [['lorenz', 'aizawa', 'thomas', 'halvorsen', 'dadras', 'chenlee'], ['orbital'], ['chladni'], ['knot', 'supershape', 'klein', 'shells'], ['dna'], ['galaxy'], ['flow'], ['text'], ['heart', 'flower']];
     const any = () => r.pick(r.weighted(groups, (x) => ({ 6: 3, 4: 2.2 } as Record<number, number>)[x.length] ?? (x[0] === 'orbital' ? 1.6 : 1)));
+    const word = only?.match(/text~([^+ ]+)/)?.[1]; if (word) only = only!.replace(`~${word}`, ''); // `text~HELLO` chooses the word
     this.modes = only ? (only.split(/[+ ]/) as Mode[]) : [any(), any(), any(), any()];
     if (!only) for (let i = 1; i < 4; i++) while (this.modes[i] === this.modes[i - 1]) this.modes[i] = any();
     this.q = this.modes.map(() => [r.next(), r.next(), r.next(), r.next()]);
-    if (this.modes.includes('text')) this.pts = textPoints(g, r.pick(WORDS));
+    if (this.modes.includes('text')) this.pts = textPoints(g, word ?? r.pick(WORDS));
     this.ph = r.range(0, 6); this.el = r.range(-0.2, 0.5); this.hue = r.next(); this.hold = r.pick([8, 8, 16]);
   }
   ready() { return [this.sim, this.draw, this.back].every((p) => p.ready()) && this.booted && this.warm <= 0; }
   update(f: Frame, base: Uniforms) {
     if (![this.sim, this.draw, this.back].every((p) => p.ready())) return;
-    const k = Math.floor(Math.max(0, f.t > 0 ? f.beat - this.beat0(f) : 0) / this.hold) % this.modes.length;
+    const k = this.law ?? Math.floor(Math.max(0, f.t > 0 ? f.beat - this.beat0(f) : 0) / this.hold) % this.modes.length;
     if (k !== this.cur) { if (this.cur >= 0) this.jolt = 1; this.cur = k; }
     const run = (init: number, tick: number) => {
       const g = this.ctx.g, { gl } = g; void gl;

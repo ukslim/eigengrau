@@ -16,6 +16,7 @@ class Frag implements SceneInst {
 }
 
 class Mandelbrot extends Frag {
+  /** width of the view, for anyone who wants to boast about it */ view = 1;
   private orbit: TexVal | null = null; private len = 1; private s1 = 1e-3; private spin: number; private w: Worker; private dir: number;
   constructor(ctx: Ctx, r: Rng) {
     super(ctx, 'mandel'); this.spin = r.range(-0.05, 0.05); this.dir = r.chance(0.8) ? 1 : -1;
@@ -30,7 +31,7 @@ class Mandelbrot extends Frag {
   render(dst: Target, f: Frame, base: Uniforms) {
     if (!this.orbit) return;
     const p = this.dir > 0 ? f.prog : 1 - f.prog, e = 1 - (1 - Math.min(1, Math.max(0, p))) ** 1.15; // ease into the minibrot
-    const s = Math.exp(Math.log(0.35) + (Math.log(this.s1) - Math.log(0.35)) * e), a = f.t * this.spin * 2;
+    const s = Math.exp(Math.log(0.35) + (Math.log(this.s1) - Math.log(0.35)) * e), a = f.t * this.spin * 2; this.view = s;
     this.extra = { uOrbit: this.orbit, uLen: this.len, uScale: s, uRot: [Math.cos(a), Math.sin(a)], uIter: Math.min(1500, 220 + 100 * Math.log10(1 / s)), uBase: 0 };
     super.render(dst, f, base);
   }
@@ -71,7 +72,7 @@ export const SCENES: SceneDef[] = [
   frag('ocean', { cost: 2.4, front: true, field: [0, 0.8], scale: 0.8, tags: ['joy', 'sea', 'life'] }),
   frag('jelly', { cost: 2.4, back: true, field: [0, 0.4], scale: 0.7, tags: ['sea', 'life', 'flesh', 'joy'] }),
   frag('bubbles', { cost: 1.8, front: true, field: [0.2, 1], scale: 0.9, tags: ['joy', 'chemistry', 'sky', 'light'] }),
-  { id: 'gem', cost: 2.2, front: true, field: [0, 0.8], scale: 0.9, tags: ['crystal', 'light', 'joy', 'chemistry'], make: (ctx, r) => new Gem(ctx, r) },
+  { id: 'gem', cost: 2.2, front: true, field: [0, 0.8], scale: 0.9, tags: ['crystal', 'light', 'joy', 'chemistry'], make: (ctx, r, u) => new Gem(ctx, r, variant(u)) },
   frag('nave', { cost: 2.4, front: false, field: [0, 1], scale: 0.8, tags: ['culture', 'light', 'mind'], fields: ['life', 'rd', 'turing', 'cyclic', 'fluid', 'smoothlife'] }),
   frag('dancers', { cost: 2.6, front: true, field: [0.2, 1], scale: 0.85, tags: ['joy', 'culture', 'machine', 'flesh'], fields: ['life', 'cyclic', 'wolfram', 'fluid', 'wave'] }),
   frag('neko', { cost: 2.6, front: true, field: [0, 0.6], scale: 0.85, tags: ['joy', 'culture'] }),

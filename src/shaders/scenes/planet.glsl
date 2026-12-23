@@ -11,7 +11,7 @@ float shape(vec3 p){
   vec3 q=p; q.xz*=rot(q.y*1.3); return (box3(q,vec3(.62,.95,.62))-.12)*.62;
 }
 mat3 M;
-float map(vec3 p){ vec3 q=M*p; float d=shape(q); if(d>.35) return d-.16; float f=tri(q,mix(.22,.42,uA.y)); gF=f; return (d-f*mix(.06,.2,uA.z)*(1.+.5*uKick))*.72; }
+float map(vec3 p){ vec3 q=M*p; float d=shape(q); if(d>.35) return d-.16; float f=tri(q,mix(.22,.42,uA.y))*sat(uFieldAmt/.6); gF=f; return (d-f*mix(.06,.2,uA.z)*(1.+.5*uKick))*.72; }
 #include march
 vec4 render(vec2 p){
   float a=uTime*.17; M=mat3(1); M[0].xz*=rot(a); M[1].xz*=rot(a); M[2].xz*=rot(a); mat2 t=rot(uTime*.11+uA.w*6.); M[0].xy*=t; M[1].xy*=t; M[2].xy*=t;

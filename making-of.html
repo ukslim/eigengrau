@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Making of EIGENGRAU</title>
+    <meta name="description" content="A ten-minute film, drawn live in this page, about how the demo was made. Narrated by Claude." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%2316161d'/><path d='M12 9l12 7-12 7z' fill='%23ff3cac'/></svg>" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="live" aria-hidden="true"></canvas>
+      <canvas id="ink" aria-hidden="true"></canvas>
+      <p id="caption" aria-live="off"></p>
+      <button id="poster" type="button">
+        <span class="over">the making of</span>
+        <span class="name">EIGENGRAU</span>
+        <span class="go"><i></i>Play, with sound</span>
+        <small>Ten minutes. There is no video file: it is computed as you watch.<br />Contains some rapid motion and one very dark screen.</small>
+      </button>
+      <nav id="done" hidden>
+        <a href="./index.html">Open the demo</a>
+        <button type="button" id="again">Watch again</button>
+      </nav>
+      <p id="wait">warming up</p>
+    </main>
+    <div id="bar">
+      <button type="button" id="play" aria-label="Play"></button>
+      <output id="time">0:00</output>
+      <div id="track">
+        <input id="seek" type="range" min="0" max="600" step="0.1" value="0" aria-label="Position" />
+        <div id="ticks"></div>
+      </div>
+      <output id="chapter"></output>
+      <button type="button" id="cc" aria-pressed="true" title="Captions (C)">CC</button>
+      <button type="button" id="full" aria-label="Full screen" title="Full screen (F)"></button>
+    </div>
+    <div id="err"></div>
+    <script type="module" src="/src/making-of/main.ts"></script>
+  </body>
+</html>

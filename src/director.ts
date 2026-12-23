@@ -57,9 +57,13 @@ export class Shot {
   dispose() { this.field.dispose(); this.layers.forEach((l) => l.inst.dispose?.()); this.pal.dispose(); this.hist?.forEach((t) => t.dispose()); }
 }
 
-interface Slot { spec: ShotSpec; m: Movement; start: number; shot: Shot | null }
+export interface Slot { spec: ShotSpec; m: Movement; start: number; shot: Shot | null }
 
-export class Director {
+type OnStage = Pick<Slot, 'spec' | 'start' | 'shot'>;
+/** What the renderer needs to know about the running order. */
+export interface Stageable { readonly cur: OnStage | null; readonly next: OnStage | null; mix(f: Frame): number }
+
+export class Director implements Stageable {
   cur: Slot | null = null; next: Slot | null = null; private later: Slot | null = null; private cm = 0; private ci = 0; onMovement?: (m: Movement) => void; private shown = -1;
   constructor(private ctx: Ctx, private score: Score, private solo?: ShotSpec) {}
   private pull(): Slot {
@@ -89,7 +93,7 @@ export class Director {
 }
 
 /** Render current (and incoming) shot into one HDR target. */
-export function stage(g: G, d: Director, f: Frame, w: number, h: number, rs: number): { out: Target; lead: Shot; m: number; pulse: number } {
+export function stage(g: G, d: Stageable, f: Frame, w: number, h: number, rs: number): { out: Target; lead: Shot; m: number; pulse: number } {
   const A = d.cur!, m = d.mix(f), a = A.shot!; if (m <= 0) return { out: a.render(f, A.start, w, h, rs), lead: a, m, pulse: a.pulse };
   const B = d.next!, b = B.shot!, ta = a.render(f, A.start, w, h, rs), tb = b.render(f, B.start, w, h, rs), out = g.acquire(w, h); const lead = m > 0.5 ? b : a;
   g.pass(g.program('transition'), out, { ...a.uniforms(f), uPal: b.pal.tex, uKeys: b.pal.keys, uRes: [w, h], uX: ta.tex, uY: tb.tex, uM: m, uTs: new Rng(B.spec.seed + 't').next(), uType: B.spec.trans }); g.release(ta); g.release(tb);

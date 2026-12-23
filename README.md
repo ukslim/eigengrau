@@ -28,9 +28,33 @@ Click or press a key to start with sound.
 
 It also plays along. Move the pointer and the camera leans, and particles follow; press or drag and the picture ripples, each ripple sounding a note from the current chord. Touch works the same way.
 
+## The making of
+
+`making-of.html` is a ten-minute narrated film about how all this was made: open <http://localhost:5173/making-of.html> with `npm run dev`, or `dist/making-of.html` through any web server. There is no video in it. The demo's own engine draws the scenes live, with diagrams on top, timed to a pre-mixed soundtrack.
+
+Space or K plays and pauses, Left and Right move five seconds, Up and Down move by chapter, C toggles captions, M mutes, F is fullscreen.
+
+| File | Job |
+| --- | --- |
+| `tools/making-of/script.mjs` | The narration, with pauses, music cues and pronunciations |
+| `tools/making-of/build.mjs` | Script to speech, then the demo's composer and WASM synth, then the mix. Writes `public/making-of/film.m4a` and `film.json` |
+| `tools/making-of/speak.py` | Speaks the lines with Kokoro and notes when each word starts |
+| `src/making-of/shots.ts` | Which scene is on screen when |
+| `src/making-of/acts.ts` | The diagrams, one function of time per chapter |
+
+Every visual is timed from words in the script, so after changing the text or the voice, rebuild the soundtrack and the pictures follow:
+
+```sh
+node tools/making-of/build.mjs                   # needs ffmpeg and uv; fetches the voice model (350 MB) once
+VOICE=bm_george node tools/making-of/build.mjs   # another Kokoro voice
+WAVS=<folder> node tools/making-of/build.mjs     # any other engine: one <line id>.wav per line
+```
+
+The narrator is `bf_emma` from [Kokoro](https://github.com/hexgrad/kokoro), an openly licensed (Apache 2.0) text-to-speech model, run through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx).
+
 ## Sharing a universe
 
-The page puts a seed in the URL hash (`#k3f9qa`; any string will do). The seed determines the score: themes, tempo, music, shot list, palettes and transitions. Send the URL and the recipient gets the same programme from the beginning, not from where you were. It is not pixel-identical: simulations depend on frame timing and particle counts on the GPU. Changing the code, such as adding a scene, also reshuffles what a seed means. After editing the hash by hand, reload.
+The page puts a seed in the URL hash (`#k3f9qa`; any string will do). The seed determines the score: themes, tempo, music, shot list, palettes and transitions. Type a different one after the `#` and the page starts that universe. Send the URL and the recipient gets the same programme from the beginning, not from where you were. It is not pixel-identical: simulations depend on frame timing and particle counts on the GPU. Changing the code, such as adding a scene, also reshuffles what a seed means.
 
 ## How it fits together
 
@@ -51,7 +75,7 @@ score -> transport/composer -> director -> shot = scene(s) + field + mix + warp 
 | Feedback | `src/shaders/post/feedback.glsl` | The previous frame, zoomed, rotated and hue-shifted |
 | Medium | `src/shaders/post/style.glsl` | Repaints the finished shot in one of eleven materials |
 | Transition | `src/shaders/post/transition.glsl` | Sixteen ways to leave a shot |
-| Post | `src/main.ts`, `src/shaders/post/` | Bloom, streaks, tone map, grain, title cards |
+| Post | `src/renderer.ts`, `src/shaders/post/` | Bloom, streaks, tone map, grain, title cards |
 
 ## Scenes
 
