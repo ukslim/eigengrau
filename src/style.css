@@ -33,3 +33,10 @@ body.live:not(.awake) { cursor: none; }
 @keyframes march { to { stroke-dashoffset: -11.784; } }
 @media (prefers-reduced-motion: reduce) { .hint circle { animation: none; } }
 #err { position: fixed; inset: 0; display: none; place-content: center; background: #000; padding: 2rem; text-align: center; }
+/* stereo: a page for each eye; --e is -1 for the left and 1 for the right, and things are moved by it to float in front of the screen or sink behind it */
+.eye { position: fixed; top: 0; height: 100%; container-type: inline-size; contain: layout; pointer-events: none; }
+.eye > * { pointer-events: auto; }
+.eye #intro h1 { font-size: clamp(1.4rem, 8.5cqw, 8rem); translate: calc(var(--e) * -1cqw); }
+.eye #intro button { font-size: clamp(0.75rem, 1.6cqw, 1.05rem); translate: calc(var(--e) * -0.4cqw); }
+.eye #intro small { max-width: 92cqw; translate: calc(var(--e) * 0.3cqw); }
+.eye #info { max-width: calc(100% - 2.8rem); white-space: pre-wrap; }

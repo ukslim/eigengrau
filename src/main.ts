@@ -57,6 +57,8 @@ async function boot() {
   if (!document.documentElement.requestFullscreen) menu.querySelector('[data-act="full"]')!.remove(); // iPhones have none
   menu.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b) return; const a = b.dataset.act as keyof typeof acts; acts[a](); if (a !== 'next' && a !== 'style' && a !== 'warp') showMenu(false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void (navigator as any).wakeLock?.request('screen').catch(() => {}); }); void (navigator as any).wakeLock?.request('screen').catch(() => {});
+  if (stereo) { const a = $<HTMLAnchorElement>('#intro a'); a.href = stereo.carry(a.getAttribute('href')!, q); }
+  stereo?.twin(['#intro', '#spot', '#menu', '#info', '#err'].map((x) => $(x)));
   if (q.has('nointro') || manual || q.has('scene')) { intro.remove(); document.body.classList.add('live'); addEventListener('pointerdown', () => void begin(), { once: true }); }
 
   if (!manual) { const loop = () => { requestAnimationFrame(loop); frame(tr.tick()); if (document.body.classList.contains('hud') && live && frames % 10 === 0) hud(); }; requestAnimationFrame(loop); }

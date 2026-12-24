@@ -9,6 +9,7 @@
  *   --ss=2            supersampling: 2 draws scenes at 7680x4320 for a 3840x2160 film
  *   --crf=20 --preset=medium   x265 settings; peaks are held to 100 Mbit/s, which hardware players manage
  *   --nocc           making-of without captions in the picture, for sites that add their own (see captions.mjs)
+ *   --query=stereo=tv          anything from the address bar; this makes a 3D film, half width side by side, for headsets and 3D televisions
  *   --stills=5,60     save PNGs at these seconds instead
  *   --from=90 --to=100         film only a stretch
  *   --w=3840 --h=2160 --out=films --chrome=<path>

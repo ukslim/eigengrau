@@ -3,6 +3,7 @@ import './making-of.css';
 import { countProgress } from '../analytics';
 import { G, strongGpu } from '../core/gl';
 import { LEAN, POINT } from '../core/camera';
+import { Stereo } from '../core/stereo';
 import type { Ctx, Frame } from '../core/types';
 import { Renderer } from '../renderer';
 import { FORCE } from '../score';
@@ -17,14 +18,16 @@ const asset = (f: string) => `${import.meta.env.BASE_URL}making-of/${f}`, mmss =
 
 async function boot() {
   FORCE.calm = calm; const stage = $('#stage'), live = $<HTMLCanvasElement>('#live'), root = document.documentElement, res = await fetch(asset('film.json')); if (!res.ok) throw new Error('The soundtrack timings are missing: run node tools/making-of/build.mjs');
-  const film = (await res.json()) as Film, cue = new Cue(film), g = new G(live), ink = new Ink($<HTMLCanvasElement>('#ink')), R = new Renderer(g, { calm, manual }); R.fade = 1;
+  const film = (await res.json()) as Film, cue = new Cue(film), g = new G(live), stereo = Stereo.from(params); if (stereo) g.stereo();
+  const ink = new Ink($<HTMLCanvasElement>('#ink'), stereo), R = new Renderer(g, { calm, manual, stereo }), shape = stereo?.shape(16 / 9); R.fade = 1;
+  if (stereo) { stage.style.setProperty('--shape', String(shape)); const a = $<HTMLAnchorElement>('#done a'); a.href = stereo.carry(a.getAttribute('href')!, params); stereo.twin(['#caption', '#poster', '#done', '#wait'].map((x) => $(x))); }
   const card = String(g.gl.getExtension('WEBGL_debug_renderer_info') ? g.gl.getParameter(0x9246) : ''), strong = strongGpu(g.gl), ctx: Ctx = { g, quality: { particles: strong ? 1024 : 512, heavy: strong } };
   const reel = new Reel(ctx, shots(cue), film.bpm / 60);
   const props: Props = { snow: {}, mandel: new Map(), digits: null, sheets: Array.from({ length: 6 }, (_, i) => Object.assign(new Image(), { decoding: 'async', src: asset(`sheet${i + 1}.jpg`) })), gpu: card.replace(/^ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?/, '').replace(/,.*$|\)$/g, ''), size: () => [live.width, live.height], particles: ctx.quality.particles ** 2, view: () => ((reel.cur?.shot?.layers[0].inst as unknown as { view?: number })?.view ?? 1) };
   const sums = new Worker(new URL('./sums.worker.ts', import.meta.url), { type: 'module' }); let sumsLeft = 31; sums.onmessage = (e) => { const d = e.data; sumsLeft--; if (d.kind === 'snow') props.snow[d.wrong ? 'wrong' : 'right'] = d; else if (d.kind === 'digits') props.digits = d; else { const c = document.createElement('canvas'); c.width = d.W; c.height = d.H; c.getContext('2d')!.putImageData(new ImageData(d.px, d.W, d.H), 0, 0); props.mandel.set(`${d.single ? 's' : 'd'}${d.level}`, c); } }; sums.postMessage(0);
   const draw = acts(cue, props);
 
-  const fit = () => { if (import.meta.env.MODE === 'film') return; const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), w = Math.max(320, Math.round((r.width * dpr) / 2) * 2), k = Math.min(1, 2560 / w); for (const [c, s] of [[live, k], [ink.canvas, 1]] as const) { const cw = Math.round((w * s) / 16) * 16, chh = Math.round((cw * 9) / 32) * 2; if (c.width !== cw || c.height !== chh) { c.width = cw; c.height = chh; } } }; fit(); new ResizeObserver(fit).observe(stage); live.addEventListener('webglcontextlost', () => location.reload());
+  const fit = () => { if (import.meta.env.MODE === 'film') return; const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), w = Math.max(320, Math.round((r.width * dpr) / 2) * 2), k = Math.min(1, 2560 / w); for (const [c, s] of [[live, k], [ink.canvas, 1]] as const) { const cw = Math.round((w * s) / 16) * 16, chh = shape ? Math.round(cw / shape / 2) * 2 : Math.round((cw * 9) / 32) * 2; if (c.width !== cw || c.height !== chh) { c.width = cw; c.height = chh; } } }; fit(); new ResizeObserver(fit).observe(stage); live.addEventListener('webglcontextlost', () => location.reload());
 
   // --- sound
   const audio = new Audio(), loaded = fetch(asset('film.m4a')).then(async (r) => { if (!r.ok) throw new Error(`film.m4a: ${r.status}`); audio.src = URL.createObjectURL(await r.blob()); await new Promise<void>((ok) => { if (audio.readyState > 0) ok(); else audio.addEventListener('loadedmetadata', () => ok(), { once: true }); }); }); loaded.catch(() => {}); // held whole, so seeking works on any server
@@ -45,7 +48,7 @@ async function boot() {
     held -= dt; POINT.live += ((held > 0 ? 1 : 0) - POINT.live) * Math.min(1, dt * 3); for (const [i, v] of [POINT.x, POINT.y].entries()) LEAN[i] += (v * POINT.live - LEAN[i]) * Math.min(1, dt * 2.6);
     const f: Frame = { dt, steps, tick, t: 0, flow: 0, beat: (t * film.bpm) / 60, prog: 0, kick, snare, hat, bass: avg(0, 50), mid: avg(70, 160), high: avg(170, 250), energy, spec: R.spec }; R.uploadSpectrum(spec);
     const on = reel.update(f, t, jump ? slices * 6 : slices), o = on ? reel.opacity(t) : 0; if (on && o > 0.002) R.frame(reel, f); live.style.opacity = String(o); stage.classList.toggle('waiting', reel.waiting);
-    ink.begin(); for (const c of film.chapters) if (t >= c.t0 - 0.1 && t < c.t1 + 0.4) ink.at(1, () => draw[c.id]?.(ink, t)); setCaption(t); bar(t); return on;
+    ink.begin(); ink.each(() => { for (const c of film.chapters) if (t >= c.t0 - 0.1 && t < c.t1 + 0.4) ink.at(1, () => draw[c.id]?.(ink, t)); }); setCaption(t); bar(t); return on;
   };
 
   // --- controls
@@ -55,7 +58,7 @@ async function boot() {
   const stop = () => { audio.pause(); setPlaying(false); }, toggle = () => (playing ? stop() : void start()), go = (t: number) => { T = clamp(t, 0, film.dur - 0.01); if (audio.readyState) audio.currentTime = T; poster.classList.add('gone'); done.hidden = true; };
   poster.addEventListener('click', () => void start()); play.addEventListener('click', toggle); $('#again').addEventListener('click', () => { T = 0; void start(); }); live.addEventListener('click', toggle); seek.addEventListener('input', () => go(+seek.value)); audio.addEventListener('ended', () => { setPlaying(false); T = film.dur; done.hidden = false; });
   const cc = $('#cc'), captions = () => { const off = document.body.classList.toggle('nocc'); cc.setAttribute('aria-pressed', String(!off)); }, full = () => void (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.())?.catch(() => {}); cc.addEventListener('click', captions); $('#full').addEventListener('click', full);
-  const wake = () => { root.classList.remove('idle'); clearTimeout(idle); idle = window.setTimeout(() => root.classList.toggle('idle', playing), 2500); }; addEventListener('pointermove', (e) => { wake(); const r = stage.getBoundingClientRect(); POINT.x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); POINT.y = clamp(1 - ((e.clientY - r.top) / r.height) * 2, -1, 1); held = 2; });
+  const wake = () => { root.classList.remove('idle'); clearTimeout(idle); idle = window.setTimeout(() => root.classList.toggle('idle', playing), 2500); }; addEventListener('pointermove', (e) => { wake(); const r = stage.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width; POINT.x = clamp((stereo?.across(px) ?? px) * 2 - 1, -1, 1); POINT.y = clamp(1 - ((e.clientY - r.top) / r.height) * 2, -1, 1); held = 2; });
   addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; wake(); const c = film.chapters, i = c.indexOf(cue.chapterAt(T)), act: Record<string, () => void> = { ' ': toggle, k: toggle, arrowright: () => go(T + 5), arrowleft: () => go(T - 5), arrowdown: () => go(c[Math.min(c.length - 1, i + 1)].t0), arrowup: () => go(c[T - c[i].t0 > 3 ? i : Math.max(0, i - 1)].t0), c: captions, f: full, m: () => { audio.muted = !audio.muted; } }; const fn = act[e.key.toLowerCase()]; if (!fn || (e.key === ' ' && e.target instanceof HTMLButtonElement && e.target !== play)) return; e.preventDefault(); fn(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && playing) void (navigator as any).wakeLock?.request('screen').catch(() => {}); });
 

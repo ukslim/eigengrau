@@ -264,7 +264,7 @@ export class Target {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.clearColor(r, g, b, a); gl.clear(gl.COLOR_BUFFER_BIT);
   }
   /** Average down into a smaller target. */
-  shrink(dst: Target) { blit(this.g.gl, this.fbo, this.w, this.h, dst, this.texs.length, this.g.gl.LINEAR); }
+  shrink(dst: Target) { blit(this.g.gl, this.fbo, this.w, this.h, dst, Math.min(this.texs.length, dst.texs.length), this.g.gl.LINEAR); }
   dispose() { const { gl } = this.g; gl.deleteFramebuffer(this.fbo); this.texs.forEach((t) => gl.deleteTexture(t)); }
 }
 

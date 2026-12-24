@@ -103,7 +103,7 @@ export async function filmDemo(d: { g: G; R: Renderer; D: Director; tr: Transpor
   tr.tick(0.1); await synth.flush(true); if (holds) say(`${holds} frames needed a hurried shot`); await send('/done', '');
 }
 
-interface Making { g: G; R: Renderer; reel: { cur: { spec: { a: string } } | null; waiting: boolean; opacity(t: number): number }; ink: { canvas: HTMLCanvasElement; x: CanvasRenderingContext2D }; stage: HTMLElement; caption: HTMLElement; dur: number; sound: string; sheets: HTMLImageElement[]; render: (t: number, dt: number, slices: number) => boolean; ready: () => boolean; listen: (f: (t: number, out: Uint8Array) => number) => void }
+interface Making { g: G; R: Renderer; reel: { cur: { spec: { a: string } } | null; waiting: boolean; opacity(t: number): number }; ink: { canvas: HTMLCanvasElement; x: CanvasRenderingContext2D; each(fn: (i: number) => void): void }; stage: HTMLElement; caption: HTMLElement; dur: number; sound: string; sheets: HTMLImageElement[]; render: (t: number, dt: number, slices: number) => boolean; ready: () => boolean; listen: (f: (t: number, out: Uint8Array) => number) => void }
 export async function filmMakingOf(m: Making) {
   const { g, R, reel, ink, caption } = m; g.parallel = null; const cam = new Camera(g), ears = new Ears();
   document.body.style.display = 'block'; m.stage.style.width = `${num('css', 1920)}px`; ink.canvas.width = W; ink.canvas.height = H; document.querySelector('#poster')!.remove();
@@ -111,18 +111,18 @@ export async function filmMakingOf(m: Making) {
   m.listen((t, out) => { const o = Math.round(t * SR) - 2048; ears.hear((i) => ((L[o + i] ?? 0) + (Q[o + i] ?? 0)) / 2, out); return SR / 2048; });
   await Promise.all(m.sheets.map((s) => s.decode())); while (!m.ready()) await new Promise((r) => setTimeout(r, 20));
   let on = false, now = 0; const said = new Map<Element, number>();
-  await roll(g, R, cam, async (n) => { const t = (now = n / FPS); for (let i = 0; i < 4000; i++) { on = m.render(t, i ? 0 : n ? 1 / FPS : 0, 6); if (!reel.waiting) break; await new Promise((r) => setTimeout(r, 2)); } if (reel.waiting) throw new Error(`nothing ready at ${t}`); if (!q.has('nocc')) subtitle(ink.x, m.stage, caption, said, t); },
+  await roll(g, R, cam, async (n) => { const t = (now = n / FPS); for (let i = 0; i < 4000; i++) { on = m.render(t, i ? 0 : n ? 1 / FPS : 0, 6); if (!reel.waiting) break; await new Promise((r) => setTimeout(r, 2)); } if (reel.waiting) throw new Error(`nothing ready at ${t}`); if (!q.has('nocc')) ink.each((i) => subtitle(ink.x, m.stage, caption, said, t, i)); },
     () => cam.shoot(on ? reel.opacity(now) : 0, ink.canvas), () => reel.cur?.spec.a ?? '(ink)');
   await send('/done', '');
 }
 
 /** CSS `ease` */
 const ease = (x: number) => { if (x >= 1) return 1; let a = 0, b = 1; for (let i = 0; i < 20; i++) { const s = (a + b) / 2, k = 3 * s * (1 - s) ** 2 * 0.25 + 3 * s * s * (1 - s) * 0.25 + s ** 3; if (k < x) a = s; else b = s; } return 3 * a * (1 - a) ** 2 * 0.1 + 3 * a * a * (1 - a) + a ** 3; };
-/** Copies the page's caption onto the drawing, word for word, where the browser laid it out. */
-function subtitle(x: CanvasRenderingContext2D, stage: HTMLElement, el: HTMLElement, said: Map<Element, number>, t: number) {
-  if (!el.children.length) { said.clear(); return; } const s = stage.getBoundingClientRect(), k = W / s.width, b = el.getBoundingClientRect(), st = getComputedStyle(el), px = parseFloat(st.fontSize), fresh = !said.has(el); if (fresh || !said.has(el.children[0])) { said.clear(); said.set(el, t); for (const w of el.children) said.set(w, w.classList.contains('said') ? -9 : Infinity); }
-  x.save(); x.setTransform(k, 0, 0, k, -s.left * k, -s.top * k); x.globalAlpha = 1; x.shadowColor = 'transparent'; x.fillStyle = '#12121ac4'; x.beginPath(); x.roundRect(b.left, b.top, b.width, b.height, px * 0.5); x.fill();
+/** Copies the page's caption onto the drawing, word for word, where the browser laid it out. In stereo that is the left eye's, and the right eye's leans the other way. */
+function subtitle(x: CanvasRenderingContext2D, stage: HTMLElement, el: HTMLElement, said: Map<Element, number>, t: number, eye: number) {
+  if (!el.children.length) { said.clear(); return; } const page = el.closest<HTMLElement>('.eye'), s = (page ?? stage).getBoundingClientRect(), k = 1080 / s.height, wide = page ? 1920 / s.width / k : 1, off = page && eye ? 0.012 * +page.style.getPropertyValue('--e') * s.width : 0, at = (e: Element) => { const r = e.getBoundingClientRect(); return { left: (r.left - s.left + off) * wide, top: r.top - s.top, width: r.width * wide, height: r.height }; }, b = at(el), st = getComputedStyle(el), px = parseFloat(st.fontSize), fresh = !said.has(el); if (fresh || !said.has(el.children[0])) { said.clear(); said.set(el, t); for (const w of el.children) said.set(w, w.classList.contains('said') ? -9 : Infinity); }
+  x.save(); x.scale(k, k); x.globalAlpha = 1; x.shadowColor = 'transparent'; x.fillStyle = '#12121ac4'; x.beginPath(); x.roundRect(b.left, b.top, b.width, b.height, px * 0.5); x.fill();
   x.font = `${st.fontWeight} ${px}px ${st.fontFamily}`; x.letterSpacing = '0px'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = st.color;
-  for (const w of el.children) { const on = w.classList.contains('said'); if (on && said.get(w) === Infinity) said.set(w, t); const r = w.getBoundingClientRect(), f = x.measureText(w.textContent!); x.globalAlpha = 0.5 + (on ? 0.5 * ease(Math.max(0, t - said.get(w)!) / 0.12) : 0); x.fillText(w.textContent!, r.left, r.top + (r.height - f.fontBoundingBoxAscent - f.fontBoundingBoxDescent) / 2 + f.fontBoundingBoxAscent); }
+  for (const w of el.children) { const on = w.classList.contains('said'); if (on && said.get(w) === Infinity) said.set(w, t); const r = at(w), f = x.measureText(w.textContent!); x.globalAlpha = 0.5 + (on ? 0.5 * ease(Math.max(0, t - said.get(w)!) / 0.12) : 0); x.fillText(w.textContent!, r.left, r.top + (r.height - f.fontBoundingBoxAscent - f.fontBoundingBoxDescent) / 2 + f.fontBoundingBoxAscent); }
   x.restore();
 }

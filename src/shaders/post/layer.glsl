@@ -21,7 +21,7 @@ float depthAt(vec2 p){ // follows comp()
   if(uMix==4) return mix(a,b,smoothstep(.42,.56,field(p*.22+.5).x)); return lx>ly*uMixAmt?a:b; }
 #endif
 void main(){
-  vec2 p=(vUv*2.-1.)*vec2(uRes.x/uRes.y,1.); float w=uWarpAmt; vec2 o=p; float mag=1.,wire=0.; vec3 tint=vec3(1);
+  vec2 p=(vUv*2.-1.)*vec2(uRes.x/uRes.y,1.); float w=uWarpAmt; vec2 o=p; float mag=1.,wire=0.,dome=0.; vec3 tint=vec3(1);
   if(uWarp==1){ // kaleidoscope
     float N=floor(3.+uW.x*6.); float r=length(p),a=atan(p.y,p.x)+uTime*.08; float s=TAU/N; a=abs(mod(a,s)-s*.5); vec2 q=r*vec2(cos(a),sin(a)); q=rot(uTime*.05)*q+.25*vec2(sin(uTime*.17),cos(uTime*.13)); p=mix(p,q,w); }
   else if(uWarp==2){ // Droste: Escher's Print Gallery as a complex power
@@ -35,11 +35,11 @@ void main(){
   else if(uWarp==6){ // polar unroll / little planet
     float r=length(p),a=atan(p.y,p.x)+uTime*.05; float asp=uRes.x/uRes.y; p=vec2(abs(mod(a/PI+1.,2.)-1.)*2.*asp-asp,log(r+.05)*.9+.55); mag=(r+.05)/.9; }
   else if(uWarp==7){ // hex cells, each a facet of a compound eye
-    vec2 s=vec2(1.,1.7320508)*mix(.16,.42,uW.x); vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5; vec2 g=dot(a,a)<dot(b,b)?a:b; vec2 c=p-g; float k=.75+.35*sin(uTime*.4+length(c)*3.); p=c*.75+g*(1.+1.3*k*w); mag=1./(1.+1.3*k*w); float hx=max(abs(g.x),dot(abs(g),vec2(.5,.8660254)))/s.x; tint*=smoothstep(.5,.45,hx)*1.1; wire=smoothstep(.42,.46,hx); }
+    vec2 s=vec2(1.,1.7320508)*mix(.16,.42,uW.x); vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5; vec2 g=dot(a,a)<dot(b,b)?a:b; vec2 c=p-g; float k=.75+.35*sin(uTime*.4+length(c)*3.); p=c*.75+g*(1.+1.3*k*w); mag=1./(1.+1.3*k*w); float hx=max(abs(g.x),dot(abs(g),vec2(.5,.8660254)))/s.x; tint*=smoothstep(.5,.45,hx)*1.1; wire=smoothstep(.42,.46,hx); dome=.3-.9*exp(-dot(c,c)*.7); }
   if(uWarp!=0) p=mir(p);
   vec4 c=comp(p); c.rgb*=tint*uExpo; c=clamp(clean(c),vec4(0),vec4(vec3(1e3),1.)); // one NaN would bloom into a wall of black squares
   outColor=c;
 #ifdef STEREO
-  outDepth=vec4(mix(1.-(1.-depthAt(p))*min(mag,1.2),0.,wire),1,0,1); // what a fold shrinks, it also sends further away
+  outDepth=vec4(mix(min(1.-(1.-depthAt(p))*min(mag,1.2)+.3*dome,1.),dome,wire),1,0,1); // what a fold shrinks, it also sends further away; the compound eye bulges
 #endif
 }

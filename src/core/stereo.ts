@@ -12,4 +12,22 @@ export class Stereo {
   eyes(w: number, h: number): [number, number] { const e = (0.03 * this.depth * w) / h; return [-e, e]; }
   /** Where a pointer at x (0..1 across the screen) is within the picture it is over. */
   across(x: number) { if (this.look === 'mirror') return Math.min(1, 1 - (Math.abs(x - 0.5) - this.gap / 2) / (0.5 - this.gap / 2)); return this.look === 'red' ? x : Math.min(1, x * 2 - (x >= 0.5 ? 1 : 0)); }
+  /** Where on the screen each eye's picture goes, as fractions of its width, and which eye it is. Red-cyan pictures are in the same place. */
+  get halves(): { x: number; w: number; e: number; flip: boolean }[] { if (this.look === 'red') return [{ x: 0, w: 1, e: 0, flip: false }]; const w = (1 - this.gap) / 2, m = this.look === 'cross' ? -1 : 1; return [{ x: 0, w, e: -m * this.depth, flip: false }, { x: 1 - w, w, e: m * this.depth, flip: this.look === 'mirror' }]; }
+  /** The shape of the screen that gives each eye a picture of shape `a`. */
+  shape(a: number) { return this.look === 'tv' || this.look === 'red' ? a : (2 * a) / (1 - this.gap); }
+  /** The query that carries this on to another page. */
+  carry(url: string, q: URLSearchParams) { const k = ['stereo', 'depth', 'gap'].filter((x) => q.has(x)).map((x) => `${x}=${encodeURIComponent(q.get(x)!)}`); return `${url}?${k.join('&')}`; }
+  /** Everything on the page that is not the picture, once for each eye: `els` move into the left one, and the right one is a copy that follows every change and passes clicks back. With coloured glasses one will do. */
+  twin(els: HTMLElement[]) {
+    if (this.look === 'red') return; const tv = this.look === 'tv';
+    const [L, R] = this.halves.map((h) => { const d = document.createElement('div'); d.className = 'eye'; d.style.cssText = `left:${h.x * 100}%;width:${tv ? 100 : h.w * 100}%;--e:${h.e};${tv ? 'transform:scaleX(0.5);transform-origin:0 0' : h.flip ? 'transform:scaleX(-1)' : ''}`; return d; });
+    els[0].before(L, R); L.append(...els); R.innerHTML = L.innerHTML; R.setAttribute('aria-hidden', 'true');
+    const across = (n: Node, from: Node, to: Node) => { const path: number[] = []; for (; n !== from; n = n.parentNode!) { if (!n.parentNode) return null; path.unshift([...n.parentNode.childNodes].indexOf(n as ChildNode)); } return path.reduce<Node | null>((t, i) => t?.childNodes[i] ?? null, to); };
+    const shy = () => R.querySelectorAll<HTMLElement>('a, button').forEach((x) => { x.tabIndex = -1; }); shy();
+    new MutationObserver((ms) => { for (const m of ms) {
+      const t = across(m.target, L, R) as HTMLElement | null, was = m.target as HTMLElement; if (!t) continue; if (m.type === 'childList') { t.innerHTML = was.innerHTML; shy(); } else if (m.type === 'characterData') t.nodeValue = was.nodeValue;
+      else { const k = m.attributeName!, v = was.getAttribute(k); if (v === null) t.removeAttribute(k); else t.setAttribute(k, v); } } }).observe(L, { subtree: true, childList: true, characterData: true, attributes: true });
+    R.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); (across(e.target as Node, R, L) as HTMLElement | null)?.click(); });
+  }
 }
