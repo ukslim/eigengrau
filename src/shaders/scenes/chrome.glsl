@@ -16,11 +16,11 @@ vec3 env(vec3 r){
 }
 vec4 render(vec2 p){
   for(int i=0;i<8;i++){ float f=float(i); vec3 s=vec3(.61+f*.083,.53+f*.071,.47+f*.093)*(.8+uA.x*.5); B[i]=vec3(sin(uTime*s.x+f*2.1),cos(uTime*s.y+f*1.3),sin(uTime*s.z+f*4.7))*vec3(1.15,.85,.8); }
-  float a=uTime*.12; vec3 ro=vec3(sin(a)*3.6,.5*sin(uTime*.2),-cos(a)*3.6); mat3 cam=look(ro,vec3(0),.2*sin(uTime*.13)); vec3 rd=cam*normalize(vec3(p,1.55));
+  float a=uTime*.12; vec3 ro=vec3(sin(a)*3.6,.5*sin(uTime*.2),-cos(a)*3.6); mat3 cam=look(ro,vec3(0),.2*sin(uTime*.13)); eye(ro,p,cam,1.55,length(ro)-.5); vec3 rd=cam*normalize(vec3(p,1.55));
   float t=1.2,d,mn=1e3; bool hit=false; for(int i=0;i<80;i++){ d=map(ro+rd*t); mn=min(mn,d); if(d<.001*t){hit=true;break;} t+=d; if(t>7.) break; }
   vec3 bg=env(rd)*.22; vec3 col=bg; float al=0.;
   if(hit){
-    vec3 q=ro+rd*t,n=normalAt(q,.002); float c=sat(dot(n,-rd)), fr=mix(.06,1.,pow(1.-c,5.)); vec3 r=reflect(rd,n);
+    ahead(t,rd,cam); vec3 q=ro+rd*t,n=normalAt(q,.002); float c=sat(dot(n,-rd)), fr=mix(.06,1.,pow(1.-c,5.)); vec3 r=reflect(rd,n);
     // one inter-reflection
     float t2=.03; bool h2=false; for(int i=0;i<30;i++){ d=map(q+r*t2); if(d<.004){h2=true;break;} t2+=d; if(t2>4.) break; }
     vec3 rc; if(h2){ vec3 q2=q+r*t2,m=normalAt(q2,.003); rc=env(reflect(r,m))*.85*mix(vec3(1),film(sat(dot(m,-r)),2.4),.6); } else rc=env(r);

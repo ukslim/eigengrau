@@ -25,6 +25,7 @@ export class G {
   readonly black: TexVal;
   readonly blue: TexVal;
   readonly floatLinear: boolean;
+  /** compiled into every program: STEREO when there are two eyes */ defines: Record<string, number> = {}; private room = 14;
   private programs = new Map<string, Program>();
   private pool: Target[] = [];
 
@@ -102,7 +103,7 @@ export class G {
 
   /** Programs are cached by name+defines; compilation is kicked off immediately and polled later. */
   program(frag: string, vert = 'quad', defines: Record<string, string | number> = {}): Program {
-    const key = `${vert}|${frag}|${JSON.stringify(defines)}`;
+    defines = { ...this.defines, ...defines }; const key = `${vert}|${frag}|${JSON.stringify(defines)}`;
     let p = this.programs.get(key);
     if (!p) { p = new Program(this, key, buildSource(vert, defines), buildSource(frag, defines)); this.programs.set(key, p); }
     return p;
@@ -110,15 +111,17 @@ export class G {
 
   target(w: number, h: number, opts: TargetOpts = {}) { return new Target(this, w, h, opts); }
 
-  /** Borrow a transient rgba16f screen target. */
-  acquire(w: number, h: number): Target {
-    const i = this.pool.findIndex((t) => t.w === w && t.h === h);
+  /** Two eyes, set before any program is asked for. */
+  stereo() { this.defines = { STEREO: 1 }; this.room = 24; }
+  /** Borrow a transient rgba16f screen target. With count 2, depth goes in the second texture. */
+  acquire(w: number, h: number, count = 1): Target {
+    const i = this.pool.findIndex((t) => t.w === w && t.h === h && t.texs.length === count);
     if (i >= 0) return this.pool.splice(i, 1)[0];
-    return new Target(this, w, h);
+    return new Target(this, w, h, { count });
   }
   release(t: Target) {
     this.pool.push(t);
-    while (this.pool.length > 14) this.pool.shift()!.dispose();
+    while (this.pool.length > this.room) this.pool.shift()!.dispose();
   }
 
   bindTarget(t: Target | null) {
@@ -261,8 +264,15 @@ export class Target {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.clearColor(r, g, b, a); gl.clear(gl.COLOR_BUFFER_BIT);
   }
   /** Average down into a smaller target. */
-  shrink(dst: Target) { const { gl } = this.g; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.fbo); gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, dst.w, dst.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
+  shrink(dst: Target) { blit(this.g.gl, this.fbo, this.w, this.h, dst, this.texs.length, this.g.gl.LINEAR); }
   dispose() { const { gl } = this.g; gl.deleteFramebuffer(this.fbo); this.texs.forEach((t) => gl.deleteTexture(t)); }
+}
+
+/** Copies `n` textures from a framebuffer, one at a time: a blit reads one but writes to every one that is enabled. */
+function blit(gl: WebGL2RenderingContext, src: WebGLFramebuffer, w: number, h: number, dst: Target, n: number, filter: number) {
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.fbo); const all = dst.texs.map((_, k) => gl.COLOR_ATTACHMENT0 + k), many = all.length > 1;
+  for (let i = 0; i < n; i++) { if (many) { gl.readBuffer(all[i]); gl.drawBuffers(all.map((a, k) => (k === i ? a : gl.NONE))); } gl.blitFramebuffer(0, 0, w, h, 0, 0, dst.w, dst.h, gl.COLOR_BUFFER_BIT, filter); }
+  if (many) { gl.readBuffer(all[0]); gl.drawBuffers(all); }
 }
 
 export class PingPong {
@@ -274,8 +284,8 @@ export class PingPong {
 
 /** Multisampled HDR framebuffer with depth, for real geometry. Resolves into a Target. */
 export class MsaaTarget {
-  private fbo: WebGLFramebuffer; private color: WebGLRenderbuffer; private depth: WebGLRenderbuffer;
-  constructor(private g: G, readonly w: number, readonly h: number) {
+  private fbo: WebGLFramebuffer; private color: WebGLRenderbuffer; private second?: WebGLRenderbuffer; private depth: WebGLRenderbuffer;
+  constructor(private g: G, readonly w: number, readonly h: number, readonly count = 1) {
     const { gl } = g;
     const s = Math.min(4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] ?? 0);
     this.fbo = gl.createFramebuffer()!; this.color = gl.createRenderbuffer()!; this.depth = gl.createRenderbuffer()!;
@@ -283,6 +293,7 @@ export class MsaaTarget {
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.color);
     gl.renderbufferStorageMultisample(gl.RENDERBUFFER, s, gl.RGBA16F, w, h);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.color);
+    if (count > 1) { this.second = gl.createRenderbuffer()!; gl.bindRenderbuffer(gl.RENDERBUFFER, this.second); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, s, gl.RGBA16F, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.RENDERBUFFER, this.second); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
     gl.renderbufferStorageMultisample(gl.RENDERBUFFER, s, gl.DEPTH_COMPONENT24, w, h);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
@@ -294,9 +305,8 @@ export class MsaaTarget {
   }
   resolve(dst: Target) {
     const { gl } = this.g;
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.fbo);
-    gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, dst.w, dst.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+    blit(gl, this.fbo, this.w, this.h, dst, this.count, gl.NEAREST);
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT, ...(this.second ? [gl.COLOR_ATTACHMENT1] : [])]);
   }
-  dispose() { const { gl } = this.g; gl.deleteFramebuffer(this.fbo); gl.deleteRenderbuffer(this.color); gl.deleteRenderbuffer(this.depth); }
+  dispose() { const { gl } = this.g; gl.deleteFramebuffer(this.fbo); gl.deleteRenderbuffer(this.color); if (this.second) gl.deleteRenderbuffer(this.second); gl.deleteRenderbuffer(this.depth); }
 }

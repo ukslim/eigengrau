@@ -210,19 +210,25 @@ Example: `?scene=particles:lorenz+aizawa&warp=1&fb=0.7`
 
 ## Stereoscopic 3D
 
-An experiment. Add `?stereo` to the address, for example `?stereo&scene=nave`.
+Add `?stereo` to the address, for example `?stereo&scene=nave`. Every scene, fold and medium has depth.
 
 | Parameter | Effect |
 | --- | --- |
 | `stereo` or `stereo=cross` | Side by side with the eyes swapped, to view by crossing your eyes |
-| `stereo=parallel` | Side by side, left eye on the left |
+| `stereo=parallel` | Side by side, left eye on the left: for a phone in a Cardboard-style viewer |
 | `stereo=tv` | The same, squeezed to half width, as 3D televisions and headset video players expect |
 | `stereo=red` | For red-cyan glasses. Colours suffer |
+| `stereo=mirror` | For one flat mirror: see below |
+| `gap=<0..60>` | With `mirror`, how much of the screen's width to leave black in the middle: 10 by default |
 | `depth=<0..3>` | Strength: 1 by default, 0 is flat |
 
-Only `nave`, `clouds` and `particles` have depth so far. Every other scene is shown flat, at the distance of the screen. So are these three while the space is folded, which would turn depth inside out or tip it sideways, and while they are repainted in a medium, whose brush strokes lie on the screen itself. The liquid lens and neon are the exceptions. The HUD (I) says which is happening.
+**The mirror.** Stand a mirror tile upright on the middle of the screen's width, edge-on to the screen, shiny side to the right, and put your nose to its near edge. The left eye looks straight at the left picture. The right eye looks into the mirror, where the right picture, which is drawn back to front, lands on top of the left one. A mirror that reaches half way to the screen needs a gap of about 6 cm; a longer one needs less.
 
-To give a ray-marched scene depth, call `eye(ro, p, cam, foc, D)` after `look()` and before making the ray, and add `stereo: true` to its entry in `SCENES`. `foc` is the ray's z, and `D` is how far ahead the screen should seem to be, in the scene's own units: nearer things float in front of it. Scenes made of geometry use `eyeAt()` in `src/core/camera.ts` and add `uEye` in the vertex shader; see `particles`. Anything placed relative to the camera must use the position from before the shift, or the eyes will disagree about where it is.
+**How it works.** Usually each eye gets its own drawing of the scene. There are two cases where that fails: a fold would turn each eye's view a different way, and brush strokes laid on twice would not match. Then the scene is drawn once, from between the eyes, with the depth of every pixel beside its colour. Picture and depth are folded and painted together, and each eye's view is made at the very end by sliding the finished picture sideways by its depth (`relief.glsl`). Scenes that are all surface, marked `relief` in `SCENES`, are always done that way, from a height they supply. The HUD (I) says which is happening.
+
+**What stays at the screen.** Transition wipes, ripples from the pointer and the wires of the compound eye. Smoke, sparks and particles have only one depth per pixel once they are folded or painted: the average of what is there.
+
+**In a new scene.** Call `eye(ro, p, cam, foc, D)` after `look()` and before making the ray, and `ahead(t, rd, cam)` when the ray hits something. `foc` is the ray's z, and `D` is how far ahead the screen should seem to be, in the scene's own units: nearer things float in front of it. About 1.5 times the distance of the nearest thing in view is comfortable. After `eye()`, `p` is at infinity; `sheet(p, s)` gives it back for a flat layer at another depth. Without a camera, set `sS` yourself: 1 is infinitely far, 0 is the screen, negative is in front. Scenes made of geometry pass that distance to `cam()` and call `deep(1., 1.)` in the fragment shader. Anything placed relative to the camera must use the position from before `eye()`, or the eyes will disagree about where it is.
 
 ## Adding a scene
 

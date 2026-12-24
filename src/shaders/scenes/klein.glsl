@@ -18,11 +18,15 @@ vec4 render(vec2 p){
   mat3 cam=look(ro,ta,.4*sin(uTime*.1)); vec3 rd=cam*normalize(vec3(p,1.05));
     #define W(q) vec3(abs(mod((q).x+per*.5,2.*per)-per)-per*.5,(q).yz)
   for(int k=0;k<5;k++){ float e=map(W(ro)); if(e>.035) break; vec3 g=vec3(map(W(ro+vec3(.01,0,0)))-e,map(W(ro+vec3(0,.01,0)))-e,map(W(ro+vec3(0,0,.01)))-e); ro+=normalize(g+1e-6)*.04; }
+  
+#ifdef STEREO
+  eye(ro,p,cam,1.05,clamp(map(W(ro))*4.,.02,.5)); rd=cam*normalize(vec3(p,1.05)); // fly close to a wall and the eyes draw together
+#endif
   float t=.01+.02*blue(gl_FragCoord.xy).x,d; int i; vec3 gl=vec3(0);
   for(i=0;i<140;i++){ vec3 q=ro+rd*t; d=map(W(q)); if(d<.0013*t||t>8.) break; gl+=pal(.55+orb.x*.3)*exp(-d*50.)*.014; t+=d; }
   vec3 fog=mix(uKeys[0],uKeys[1],.35)*.8, col=fog; float al=0.;
   if(t<8.){
-    vec3 q=W(ro+rd*t); vec3 n=normalAt(q,.0016*t+.0006); map(q); vec4 T=orb; float ao=occl(q,n,.02)*sat(1.25-float(i)/140.);
+    ahead(t,rd,cam); vec3 q=W(ro+rd*t); vec3 n=normalAt(q,.0016*t+.0006); map(q); vec4 T=orb; float ao=occl(q,n,.02)*sat(1.25-float(i)/140.);
     vec3 l=normalize(vec3(-.4,.5,.8)), v=-rd; float dif=sat(dot(n,l)), h=sat(dot(n,v))/(1.+t*t), fr=pow(1.-sat(dot(n,v)),4.);
     vec3 alb=pal(.12+T.w*.4+T.z*.2); alb=mix(alb,pal(.7+T.y*.2),.4*sat(1.-T.x*2.));
     col=alb*(1.5*dif*uKeys[2]+1.7*h+.12)*ao+pow(sat(dot(reflect(rd,n),l)),28.)*ao+fr*uKeys[3]*ao*.6;

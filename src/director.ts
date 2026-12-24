@@ -9,7 +9,7 @@ import { sceneById } from './scenes';
 import { FORCE, type Movement, type Phase, type Score, type ShotSpec } from './score';
 
 export class Shot {
-  readonly field: FieldInst; readonly layers: { inst: SceneInst; scale: number; base: Uniforms; cost: number; stereo: boolean }[] = []; readonly pal: PaletteTex; /** what feedback feeds back, for each eye */ private hist: [Target, Target][] = [];
+  readonly field: FieldInst; readonly layers: { inst: SceneInst; scale: number; base: Uniforms; cost: number; relief: boolean }[] = []; readonly pal: PaletteTex; /** what feedback feeds back, for each eye */ private hist: [Target, Target][] = [];
   private primed = false; t = 0; flow = 0; readonly cost: number; private phase0: number; private last: Phase | null = null; pulse = 0; private g: G;
   constructor(ctx: Ctx, readonly spec: ShotSpec, readonly m: Movement | null) {
     this.g = ctx.g; const r = new Rng(spec.seed); this.phase0 = new Rng(spec.seed + 'phase').range(0, 300); // every shot enters its oscillators somewhere new
@@ -17,50 +17,56 @@ export class Shot {
     for (const [i, id] of [spec.a, spec.b].entries()) {
       if (!id) continue; const def = sceneById(id)!; const u = (): number[] => [r.next(), r.next(), r.next(), r.next()];
       const base: Uniforms = { uA: u(), uB: u(), uSeed: r.next(), uFieldAmt: spec.fieldAmt, uPal: this.pal.tex, uKeys: this.pal.keys, uNoise: ctx.g.noise3, uBlue: ctx.g.blue };
-      this.layers.push({ inst: def.make(ctx, r.fork(), { ...base, ...(i === 0 && spec.variant ? ({ variant: spec.variant } as unknown as Uniforms) : {}) }), scale: def.scale, base, cost: def.cost, stereo: !!def.stereo });
+      this.layers.push({ inst: def.make(ctx, r.fork(), { ...base, ...(i === 0 && spec.variant ? ({ variant: spec.variant } as unknown as Uniforms) : {}) }), scale: def.scale, base, cost: def.cost, relief: !!def.relief });
     }
     this.cost = this.layers.reduce((s, l) => s + l.cost, 0) + FIELD_COST[spec.field];
-    ctx.g.program('layer'); ctx.g.program('feedback'); ctx.g.program('transition'); ctx.g.program('style');
+    ctx.g.program('layer'); ctx.g.program('feedback'); ctx.g.program('transition'); ctx.g.program('style'); if (ctx.g.defines.STEREO) ctx.g.program('relief');
   }
   /** One slice of off-stage preparation. True once it can go live. */
   prepare(f: Frame): boolean {
     if (this.primed) return true; const u = this.live(f);
     if (!this.field.ready()) this.field.step(f, { ...u, ...this.layers[0].base }); let ok = this.field.ready();
     for (const l of this.layers) if (!l.inst.ready()) { l.inst.update?.(f, { ...u, ...l.base, uField: this.field.tex }); ok = false; }
-    if (ok) { const t = this.g.acquire(64, 36); for (const l of this.layers) l.inst.render(t, f, { ...u, ...l.base, uField: this.field.tex }); this.g.release(t); this.primed = true; } // forces driver pipeline creation off-stage
+    if (ok) { const t = this.g.acquire(64, 36); for (const l of this.layers) l.inst.render(t, f, { ...u, ...l.base, uField: this.field.tex }); this.g.release(t);
+      if (this.g.defines.STEREO) { const d = this.g.acquire(64, 36, 2); for (const l of this.layers) l.inst.render(d, f, { ...u, ...l.base, uField: this.field.tex }); this.g.release(d); } this.primed = true; } // forces driver pipeline creation off-stage
     return this.primed;
   }
   private live(f: Frame): Uniforms { return { uTime: f.t + this.phase0, uFlow: f.flow, uBeat: f.beat, uProg: f.prog, uKick: f.kick, uSnare: f.snare, uHat: f.hat, uBass: f.bass, uMid: f.mid, uHigh: f.high, uEnergy: f.energy, uSpec: f.spec, uPtr: LEAN, uEye: 0 }; }
 
-  /** 0 when both eyes see the same picture, 1 in full depth. */ depth = 1;
-  /** Why this phase has to be flat, if it does. Folds turn depth inside out or tip it sideways, and most media are painted on the screen itself. */
-  flat(ph: Phase): string { const warp = FORCE.warp ?? ph.warp, style = FORCE.style ?? ph.style; return !this.layers[0].stereo ? 'flat scene' : warp && warp !== 4 ? 'flat: folded' : style && style !== 8 ? 'flat: painted' : ''; }
-  /** Moves the shot on by one frame, then draws it for each eye (0 = not stereo). One picture comes back if one will do for everybody. */
+  /** Stereo: why this phase is drawn once and shared between the eyes, if it is. A fold would turn each eye's view a different way, and paint laid on twice would not match. */
+  shared(ph: Phase): string { const warp = FORCE.warp ?? ph.warp, style = FORCE.style ?? ph.style; return [warp && warp !== 4 ? 'folded' : '', style && style !== 8 ? 'painted' : ''].filter(Boolean).join(', '); }
+  /** Moves the shot on by one frame, then draws it for each eye (0 = not stereo). */
   render(global: Frame, start: number, w: number, h: number, rs: number, eyes: readonly number[] = [0]): Target[] {
     const { g } = this, s = this.spec; this.t += global.dt; this.flow += global.dt * (0.72 + 0.55 * global.energy + 1.5 * global.kick * global.energy);
     const f: Frame = { ...global, t: this.t, flow: this.flow, prog: (global.beat - start + s.transBeats / 2) / (s.beats + s.transBeats) };
     const u = this.live(f), rel = global.beat - start; let ph = s.phases[0]; for (const p of s.phases) if (p.at <= rel) ph = p; if (this.last && ph !== this.last) this.pulse = 1; this.last = ph; this.pulse *= Math.exp(-global.dt * 5);
     this.field.step(f, { ...u, ...this.layers[0].base });
-    this.depth = this.flat(ph) ? 0 : Math.min(1, this.depth + global.dt * 1.6); // flat at once, then ease back in
-    const seen = this.depth > 0 ? eyes.map((e) => e * this.depth) : [0];
-    const drawn = this.layers.map((l) => {
+    const share = eyes.length > 1 && !!this.shared(ph), seen = share ? [0] : eyes; // shared: one picture with its depth, all the way through, and the eyes part at the very end
+    const drawn = this.layers.map((l, i) => {
       const k = l.cost >= 1.2 ? rs : Math.min(1, rs * 1.35), q = (x: number) => FORCE.ss ? Math.round((x * FORCE.ss) / 8) * 8 : Math.max(16, Math.round((x * l.scale * k) / 8) * 8), b = { ...u, ...l.base, uField: this.field.tex };
-      l.inst.update?.(f, b); return (l.stereo ? seen : [0]).map((uEye) => { const t = g.acquire(q(w), q(h)); l.inst.render(t, f, { ...b, uEye }); return t; }); });
-    const outs = seen.map((e, i) => this.finish(global, ph, u, drawn.map((d) => d[i] ?? d[0]), w, h, e, i)); drawn.flat().forEach((t) => g.release(t));
+      const draw = (uEye: number, count: number) => { const t = g.acquire(q(w), q(h), count); l.inst.render(t, f, { ...b, uEye }); return t; };
+      l.inst.update?.(f, b); if (share) return [draw(0, 2)]; if (eyes.length < 2 || !l.relief) return seen.map((e) => draw(e, 1));
+      const t = draw(0, 2), pair = this.part(t, seen, i ? this.behind : [1, 0]); g.release(t); return pair; });
+    const outs = seen.map((_, i) => this.finish(global, ph, u, drawn.map((d) => d[i]), w, h, i, share)); drawn.flat().forEach((t) => g.release(t));
     if (seen.length < 2) this.hist.splice(1).forEach((p) => p.forEach((t) => t.dispose()));
     const style = FORCE.style ?? ph.style; if (style !== this.styled) { this.styled = style; this.since = this.t < 0.1 ? 1 : 0; } this.since = Math.min(1, this.since + global.dt * 1.6);
-    return style ? outs.map((out) => { const t = g.acquire(w, h); g.pass(g.program('style'), t, { ...u, ...this.layers[0].base, uField: this.field.tex, uRes: [w, h], uX: out.tex, uStyle: style, uReveal: this.since }); g.release(out); return t; }) : outs;
+    const done = style ? outs.map((out) => { const t = g.acquire(w, h, out.texs.length); g.pass(g.program('style'), t, { ...u, ...this.layers[0].base, uField: this.field.tex, uRes: [w, h], uX: out.tex, uS: share ? out.at(1) : g.black, uStyle: style, uReveal: this.since }); g.release(out); return t; }) : outs;
+    if (!share) return done; const pair = this.part(done[0], eyes, [1, 0]); g.release(done[0]); return pair;
   }
-  /** Combines the layers, bends them and feeds the last frame back in, for one eye. */
-  private finish(global: Frame, ph: Phase, u: Uniforms, ts: Target[], w: number, h: number, eye: number, i: number): Target {
-    const { g } = this, s = this.spec;
-    const c = { ...u, ...this.layers[0].base, uField: this.field.tex, uRes: [w, h] }; const out = g.acquire(w, h); const big = (FORCE.ss ?? 1) > 1 ? g.acquire(Math.round((w * FORCE.ss!) / 8) * 8, Math.round((h * FORCE.ss!) / 8) * 8) : null;
-    g.pass(g.program('layer'), big ?? out, { ...c, uX: ts[0].tex, uY: (ts[1] ?? ts[0]).tex, uMix: ts[1] ? s.mix : 0, uMixAmt: s.mixAmt, uWarp: FORCE.warp ?? ph.warp, uWarpAmt: ph.warpAmt, uW: ph.warpP, uExpo: 1, uFar: this.layers[1]?.stereo ? 0 : eye });
+  /** Stereo: a surface behind another scene (the depth key) is pressed back towards the horizon. */
+  private get behind(): [number, number] { return this.spec.mix === 1 && this.layers[1]?.relief ? [0.3, 0.75] : [1, 0]; }
+  /** One picture with depth becomes what each eye would see of it. */
+  private part(t: Target, eyes: readonly number[], uBias: [number, number]): Target[] { const { g } = this; return eyes.map((uEye) => { const o = g.acquire(t.w, t.h); g.pass(g.program('relief'), o, { uX: t.tex, uS: t.at(1), uRes: [t.w, t.h], uEye, uBias }); return o; }); }
+  /** Combines the layers, bends them and feeds the last frame back in, for one eye, or for both if they are to share it. */
+  private finish(global: Frame, ph: Phase, u: Uniforms, ts: Target[], w: number, h: number, i: number, share: boolean): Target {
+    const { g } = this, s = this.spec, n = share ? 2 : 1, X = ts[0], Y = ts[1] ?? X, deep = share ? { uXs: X.at(1), uYs: Y.at(1), uYk: this.behind } : { uXs: g.black, uYs: g.black };
+    const c = { ...u, ...this.layers[0].base, uField: this.field.tex, uRes: [w, h] }; const out = g.acquire(w, h, n); const big = (FORCE.ss ?? 1) > 1 ? g.acquire(Math.round((w * FORCE.ss!) / 8) * 8, Math.round((h * FORCE.ss!) / 8) * 8, n) : null;
+    g.pass(g.program('layer'), big ?? out, { ...c, ...deep, uX: X.tex, uY: Y.tex, uMix: ts[1] ? s.mix : 0, uMixAmt: s.mixAmt, uWarp: FORCE.warp ?? ph.warp, uWarpAmt: ph.warpAmt, uW: ph.warpP, uExpo: 1 });
     if (big) { big.shrink(out); g.release(big); }
     if (s.phases.some((p) => p.fb > 0)) {
       if (this.hist[i]?.[0].w !== w || this.hist[i][0].h !== h) { this.hist[i]?.forEach((t) => t.dispose()); this.hist[i] = [g.target(w, h), g.target(w, h)]; if (i) this.hist[0][0].shrink(this.hist[i][0]); } // an eye that opens late remembers what the other saw
       const [r, wr] = this.hist[i], dtk = Math.min(2, global.dt * 60); g.pass(g.program('feedback'), wr, { ...c, uX: out.tex, uPrev: r.tex, uF: [ph.fbP[0] * dtk, ph.fbP[1] * dtk, ph.fbP[2] * dtk, ph.fbP[3]], uFb: ph.fb ** dtk, uFc: [0.12 * Math.sin(this.t * 0.31), 0.09 * Math.cos(this.t * 0.27)] });
-      this.hist[i] = [wr, r]; g.gl.bindFramebuffer(g.gl.READ_FRAMEBUFFER, wr.fbo); g.gl.bindFramebuffer(g.gl.DRAW_FRAMEBUFFER, out.fbo); g.gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.gl.COLOR_BUFFER_BIT, g.gl.NEAREST);
+      this.hist[i] = [wr, r]; wr.shrink(out);
     }
     return out;
   }
@@ -105,11 +111,11 @@ export class Director implements Stageable {
   }
 }
 
-/** Render current (and incoming) shot into HDR targets: one for each eye, or just one when nothing on stage has any depth. */
+/** Render current (and incoming) shot into HDR targets, one for each eye. */
 export function stage(g: G, d: Stageable, f: Frame, w: number, h: number, rs: number, eyes: readonly number[] = [0]): { outs: Target[]; lead: Shot; m: number; pulse: number } {
   const A = d.cur!, m = d.mix(f), a = A.shot!; if (m <= 0) return { outs: a.render(f, A.start, w, h, rs, eyes), lead: a, m, pulse: a.pulse };
   const B = d.next!, b = B.shot!, ta = a.render(f, A.start, w, h, rs, eyes), tb = b.render(f, B.start, w, h, rs, eyes); const lead = m > 0.5 ? b : a;
-  const outs = (ta.length > tb.length ? ta : tb).map((_, i) => { const out = g.acquire(w, h); g.pass(g.program('transition'), out, { ...a.uniforms(f), uPal: b.pal.tex, uKeys: b.pal.keys, uRes: [w, h], uX: (ta[i] ?? ta[0]).tex, uY: (tb[i] ?? tb[0]).tex, uM: m, uTs: new Rng(B.spec.seed + 't').next(), uType: B.spec.trans }); return out; });
+  const outs = ta.map((_, i) => { const out = g.acquire(w, h); g.pass(g.program('transition'), out, { ...a.uniforms(f), uPal: b.pal.tex, uKeys: b.pal.keys, uRes: [w, h], uX: ta[i].tex, uY: tb[i].tex, uM: m, uTs: new Rng(B.spec.seed + 't').next(), uType: B.spec.trans }); return out; });
   [...ta, ...tb].forEach((t) => g.release(t)); return { outs, lead, m, pulse: Math.max(a.pulse, b.pulse) };
 }
 export type { TexVal };

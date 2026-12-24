@@ -21,5 +21,5 @@ void main(){
   else { // fibonacci urchin wearing the field
     float y=1.-2.*(k+.5/uCount),r=sqrt(1.-y*y),a=i*2.39996323; n=vec3(r*cos(a),y,r*sin(a)); vec2 u=vec2(a/TAU,y*.5); vec3 q=n*.31+.5; float f=field(q.xy).x*.5+field(q.yz+.3).x*.5; float h=.1+f*.75*(1.+uKick*.5); p=n*(.62+h*.5); float z=1.25/sqrt(uCount); s=vec3(z*.75,h*.5,z*.75); hue=.15+f*.55; gl=smoothstep(.5,.9,f); }
   mat3 B=basis(n); float c=cos(tw),d=sin(tw); mat3 Y=mat3(c,0,d,0,1,0,-d,0,c); vec3 w=p+B*(Y*(iV*s)); vN=B*(Y*(iN/max(s,1e-4)*s.x)); mat2 g=rot(t*.12+uA.w*6.); w.xz*=g; vN.xz*=g; if(uMode!=0&&uMode!=1){ mat2 g2=rot(t*.09); w.xy*=g2; vN.xy*=g2; } 
-  vP=w; vL=iV; vI=vec4(hue,gl,h11(i),k); vec3 q=(w-uCamPos)*uCam; float nn=.03,f=60.; gl_Position=vec4(q.x*uFov*uRes.y/uRes.x,q.y*uFov,(f+nn)/(f-nn)*q.z-2.*f*nn/(f-nn),q.z);
+  vP=w; vL=iV; vI=vec4(hue,gl,h11(i),k); vec3 q=(w-uCamPos)*uCam; float nn=.03,f=60.; gl_Position=vec4(q.x*uFov*uRes.y/uRes.x+uEye*uRes.y/uRes.x*q.z,q.y*uFov,(f+nn)/(f-nn)*q.z-2.*f*nn/(f-nn),q.z);
 }

@@ -12,7 +12,7 @@ vec4 render(vec2 p){
   vec2 u=q*z+vec2(uTime*.007,uTime*.005)+uSeed;
   vec4 f=field(u); f.zw=mix(f.zw,textureLod(uField,u,2.).zw*2.,.35);
   vec3 n=normalize(vec3(-f.zw*3.2,.5)), v=normalize(vec3(p*.35,-1.6)); vec3 r=reflect(v,n);
-  vec3 c; float a=sat(f.x*1.3);
+  sS=.1-.25*textureLod(uField,u,2.).x; vec3 c; float a=sat(f.x*1.3);
   vec3 L=normalize(vec3(sin(uTime*.4)*.8,cos(uTime*.31)*.8,.7));
   float dif=sat(dot(n,L)), sp=pow(sat(dot(reflect(-L,n),-v)),40.);
   if(mode==0){ // liquid chrome

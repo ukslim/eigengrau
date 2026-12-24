@@ -19,11 +19,11 @@ vec4 render(vec2 p){
   float z=uFlow*.6+uSeed*30.; vec3 ro=vec3(.35*sin(z*.4),.35*cos(z*.33),z); K=90.;
   // step out of any wall we are in
   for(int i=0;i<6;i++){ float d=map(ro); if(d>.12) break; vec3 n=normalAt(ro,.05); ro+=n*(.16-d); }
-  mat3 cam=look(ro,ro+vec3(.4*sin(uTime*.17),.35*sin(uTime*.13),1.),.6*sin(uTime*.08)); vec3 rd=cam*normalize(vec3(p,.95));
+  mat3 cam=look(ro,ro+vec3(.4*sin(uTime*.17),.35*sin(uTime*.13),1.),.6*sin(uTime*.08)); eye(ro,p,cam,.95,clamp(map(ro)*3.,.1,.8)); vec3 rd=cam*normalize(vec3(p,.95));
   float t=.02,d; int i; float gl=0.; for(i=0;i<110;i++){ d=map(ro+rd*t); if(d<.0012*t||t>14.) break; gl+=exp(-d*7.)*.012; t+=d; }
   vec3 fog=pal(.9)*.12+uKeys[1]*.22, col=fog; float al=0.;
   if(t<14.){
-    vec3 q=ro+rd*t,n=normalAt(q,.003); map(q); float ve=gV; float ao=occl(q,n,.07);
+    ahead(t,rd,cam); vec3 q=ro+rd*t,n=normalAt(q,.003); map(q); float ve=gV; float ao=occl(q,n,.07);
     vec3 l=normalize(ro+cam*vec3(.4,.6,.5)-q); float at=1./(1.+t*t*.18); float dif=sat(dot(n,l)*.7+.3), fr=pow(1.-sat(dot(n,-rd)),3.); vec3 r=reflect(rd,n);
     // cheap subsurface: sample density just behind the surface
     float sss=sat(map(q-n*.12)*-4.+.55), th=sat(map(q+l*.18)/.18);

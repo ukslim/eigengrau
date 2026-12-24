@@ -11,12 +11,12 @@ vec4 render(vec2 p){
   SS=mix(1.03,1.3,uA.x)+.045*sin(uTime*.14)+.012*uKick;
   float a=uFlow*.09+uSeed*20.;
   vec3 ro=vec3(2.8*cos(.1+.33*a),.4+.30*cos(.37*a),2.8*cos(.5+.35*a)), ta=vec3(1.9*cos(1.2+.41*a),.4+.1*cos(.27*a),1.9*cos(2.+.38*a));
-  mat3 cam=look(ro,ta,.3*cos(.1*a*4.)); vec3 rd=cam*normalize(vec3(p,mix(1.,1.7,uA.y)));
+  mat3 cam=look(ro,ta,.3*cos(.1*a*4.)); float foc=mix(1.,1.7,uA.y); eye(ro,p,cam,foc,clamp(map(ro)*7.,.02,.6)); vec3 rd=cam*normalize(vec3(p,foc));
   float t=.01,d; vec3 gl=vec3(0); int i; vec4 tr;
   for(i=0;i<130;i++){ vec3 q=ro+rd*t; d=map(q); tr=orb; if(d<.0007*t||t>18.) break; gl+=pal(.5+.35*tr.w+t*.03)*exp(-d*60.)*.012; t+=d; }
   vec3 fog=uKeys[0]*.4+uKeys[1]*.1; vec3 col=fog; float al=0.;
   if(t<18.){
-    vec3 q=ro+rd*t, n=normalAt(q,.0008*t+.0003); map(q); tr=orb; 
+    ahead(t,rd,cam); vec3 q=ro+rd*t, n=normalAt(q,.0008*t+.0003); map(q); tr=orb; 
     float ao=pow(sat(tr.w*2.),1.2)*sat(1.3-float(i)/110.);
     vec3 l1=normalize(vec3(.577,.577,-.577)), l2=normalize(ro-q); float k=sat(dot(n,l1)), h=sat(dot(n,l2)); float fr=pow(1.-h,4.);
     vec3 alb=pal(.18+.35*sqrt(tr.w)); alb=mix(alb,pal(.6),sat(pow(tr.y,.6)*.9)*.5); alb=mix(alb,uKeys[2],sat(pow(1.-tr.z,8.)));

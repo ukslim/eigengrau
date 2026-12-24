@@ -19,18 +19,19 @@ vec4 disc(vec3 p,vec3 rd,float M){
 }
 vec4 render(vec2 p){
   float a=uTime*.06+uA.x*6., el=mix(.06,.42,uA.y)+.12*sin(uTime*.09), D=mix(17.,10.5,.5-.5*cos(uTime*.12+uA.z*3.));
-  vec3 ro=D*vec3(cos(a)*cos(el),sin(el),sin(a)*cos(el)); mat3 cam=look(ro,vec3(0,.0,0),mix(-.45,.45,uA.w)); vec3 rd=cam*normalize(vec3(p,1.35));
-  vec3 q=ro,v=rd; vec3 h=cross(q,v); float h2=dot(h,h); vec3 col=vec3(0); float T=1., al=0.; bool in_=false; float mr=1e3;
+  vec3 ro=D*vec3(cos(a)*cos(el),sin(el),sin(a)*cos(el)); mat3 cam=look(ro,vec3(0,.0,0),mix(-.45,.45,uA.w)); eye(ro,p,cam,1.35,length(ro)*.75); vec3 rd=cam*normalize(vec3(p,1.35));
+  vec3 q=ro,v=rd; vec3 h=cross(q,v); float h2=dot(h,h); vec3 col=vec3(0); float T=1., al=0.; bool in_=false; float mr=1e3; float zz=0.;
   float jit=blue(gl_FragCoord.xy).x;
   for(int i=0;i<170;i++){
-    float r2=dot(q,q), r=sqrt(r2); mr=min(mr,r); if(r<1.){in_=true;break;} if(r>24.&&dot(q,v)>0.) break;
+    float r2=dot(q,q), r=sqrt(r2); mr=min(mr,r); if(r<1.){ in_=true; if(zz==0.) zz=length(ro); break; } if(r>24.&&dot(q,v)>0.) break;
     float dt=clamp(r*.09,.03,1.1); if(i==0) dt*=.3+jit; if(abs(q.y)<.8&&r<12.) dt=min(dt,.12+abs(q.y)*.5);
     v+=-1.5*h2*q/(r2*r2*r)*dt; vec3 nq=q+v*dt;
-    if(q.y*nq.y<0.){ vec3 x=mix(q,nq,q.y/(q.y-nq.y)); vec4 k=disc(x,normalize(v),1.); float o=sat(k.a*1.1); col+=T*k.rgb; T*=1.-o*.75; al=max(al,o); }
+    if(q.y*nq.y<0.){ vec3 x=mix(q,nq,q.y/(q.y-nq.y)); vec4 k=disc(x,normalize(v),1.); float o=sat(k.a*1.1); col+=T*k.rgb; T*=1.-o*.75; al=max(al,o); if(zz==0.&&o>.15) zz=max(dot(x-ro,cam[2]),.5); }
     // thin haze above the disc
     float hz=exp(-abs(nq.y)*4.)*smoothstep(10.,4.,r)*smoothstep(1.5,3.,r); col+=T*pal(.42)*hz*dt*.018*(1.+uBass);
     q=nq; if(T<.02) break;
   }
+  if(zz>0.) ahead(zz,cam[2],cam);
   if(!in_) col+=T*sky(normalize(v)); 
   col+=uKeys[2]*exp(-abs(mr-1.52)*16.)*.35*(.6+uKick);     // photon ring
   return vec4(col,in_?1.:al);

@@ -17,6 +17,7 @@ vec4 render(vec2 p){
   float dir=mod(id,2.)*2.-1.; float N=N0*(mod(id,3.)<.5?2.:1.); float an=a+dir*uTime*.07+id*.4; float s=an*N/TAU; float cid=floor(s); vec2 q=vec2(fract(s)-.5,v); 
   float asp=TAU/N*sc; q.x*=max(asp,.6); 
   float cell; float d=ringMotif(q*1.05,id,cell); float w=1.5/uRes.y/max(r,.02)*sc+.004;
+  sS=1.-.85*r; // rings coming up a tunnel
   float edge=.5-abs(v); float sp=(.5-abs(fract(s)-.5))*max(asp,.6);
   float hue=h11(id*3.1+uSeed*7.); float f=field(vec2(s/N*2.,lr*.25)).x;
   vec3 gA=pal(hue+.15*f), gB=pal(hue+.42+.08*mod(cid,2.)), gC=pal(hue+.7);

@@ -6,8 +6,9 @@ import { polytope, solid, POLYTOPES, type Polytope } from './geometry';
 import { textPoints } from '../core/text';
 import { WORDS } from '../words';
 
-let msaa: MsaaTarget | null = null;
-export function msaaFor(g: G, w: number, h: number) { if (!msaa || msaa.w !== w || msaa.h !== h) { msaa?.dispose(); msaa = new MsaaTarget(g, w, h); } return msaa; }
+const msaa: MsaaTarget[] = [];
+/** One multisampled framebuffer to share for plain pictures, and one for pictures with depth beside them. */
+export function msaaFor(g: G, dst: Target) { const n = dst.texs.length; let m = msaa[n]; if (!m || m.w !== dst.w || m.h !== dst.h) { m?.dispose(); m = msaa[n] = new MsaaTarget(g, dst.w, dst.h, n); } return m; }
 const orbit = (t: number, d: number, el: number, ph: number): V3 => [d * Math.sin(ph) * Math.cos(el), d * Math.sin(el), -d * Math.cos(ph) * Math.cos(el) + 0 * t];
 
 export const MODES = { lorenz: 0, aizawa: 1, thomas: 2, halvorsen: 3, dadras: 4, chenlee: 5, orbital: 6, chladni: 7, knot: 8, supershape: 9, klein: 10, dna: 11, galaxy: 12, flow: 13, text: 14, shells: 15, heart: 16, flower: 17 } as const;
@@ -53,7 +54,7 @@ export class Particles implements SceneInst {
     const el = text ? 0.1 : this.el + 0.35 * Math.sin(f.t * 0.13); const ro = orbit(f.t, d, m === 'galaxy' || m === 'flower' ? 0.55 + 0.3 * Math.sin(f.t * 0.2) : el, ph);
     const C = look(ro, [0, 0, 0], text ? 0 : 0.2 * Math.sin(f.t * 0.11)), hx = (POINT.x * dst.w) / dst.h / 1.75, hy = POINT.y / 1.75; for (let i = 0; i < 3; i++) this.hand[i] = ro[i] + (C[i] * hx + C[3 + i] * hy + C[6 + i]) * d; this.hand[3] = POINT.live * (POINT.down ? 2.6 : 1);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); g.bindTarget(dst);
-    this.draw.use({ ...base, uRes: [dst.w, dst.h], uPosT: this.s.read.at(0), uVelT: this.s.read.at(1), uCam: C, uCamPos: eyeAt(ro, C, base.uEye as number, 1.75, d * 0.85), uFov: 1.75, uFocus: d + (text ? 0 : 0.55 * Math.sin(f.t * 0.37)), uAperture: text ? 0.012 : 0.034, uSize: 1.15, uHue: text ? 0.42 : this.hue, uGain: (({ klein: 2.6, shells: 2.4, flow: 1.6, heart: 0.9, flower: 0.8, chenlee: 1.7, supershape: 1.3, knot: 0.6, text: 3.4, orbital: 0.55, lorenz: 0.7 } as Record<string, number>)[m] ?? 1) * (0.9 * (1048576 / (this.n * this.n)) * (Math.min(dst.w * dst.h, 2560 * 1440) / (1920 * 1080)) ** 0.35) });
+    this.draw.use({ ...base, uRes: [dst.w, dst.h], uPosT: this.s.read.at(0), uVelT: this.s.read.at(1), uCam: C, uCamPos: eyeAt(ro, C, base.uEye as number, 1.75, d * 0.85), uD: d * 0.85, uFov: 1.75, uFocus: d + (text ? 0 : 0.55 * Math.sin(f.t * 0.37)), uAperture: text ? 0.012 : 0.034, uSize: 1.15, uHue: text ? 0.42 : this.hue, uGain: (({ klein: 2.6, shells: 2.4, flow: 1.6, heart: 0.9, flower: 0.8, chenlee: 1.7, supershape: 1.3, knot: 0.6, text: 3.4, orbital: 0.55, lorenz: 0.7 } as Record<string, number>)[m] ?? 1) * (0.9 * (1048576 / (this.n * this.n)) * (Math.min(dst.w * dst.h, 2560 * 1440) / (1920 * 1080)) ** 0.35) });
     gl.drawArrays(gl.POINTS, 0, this.n * this.n); gl.disable(gl.BLEND);
   }
   dispose() { this.s.dispose(); if (this.pts) this.ctx.g.gl.deleteTexture(this.pts.tex); }
@@ -80,11 +81,11 @@ export class Polytopes implements SceneInst {
   }
   ready() { return this.p.ready() && this.back.ready(); }
   render(dst: Target, f: Frame, base: Uniforms) {
-    const g = this.ctx.g, { gl } = g, t = f.t * 0.6 + f.flow * 0.5, [a, b, c, d] = this.w, m = msaaFor(g, dst.w, dst.h), ro = orbit(t, (this.kind === 'hopf' ? 3.6 : 2.5) + 0.9 * Math.sin(f.t * 0.19 + this.ph), 0.35 * Math.sin(f.t * 0.17), this.ph + f.t * 0.1);
+    const g = this.ctx.g, { gl } = g, t = f.t * 0.6 + f.flow * 0.5, [a, b, c, d] = this.w, m = msaaFor(g, dst), ro = orbit(t, (this.kind === 'hopf' ? 3.6 : 2.5) + 0.9 * Math.sin(f.t * 0.19 + this.ph), 0.35 * Math.sin(f.t * 0.17), this.ph + f.t * 0.1), C = look(ro, [0, 0, 0], 0.3 * Math.sin(f.t * 0.13)), D = Math.hypot(...ro) * 0.7;
     m.begin();
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(g.vao); this.back.use({ ...base, uRes: [dst.w, dst.h], uGlow: 1.3 }); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(this.v.vao);
-    this.p.use({ ...base, uRes: [dst.w, dst.h], uR4: rot4([[0, 3, t * a * 1.4 + this.ph], [1, 2, t * b], [2, 3, t * c * 1.2], [0, 1, t * d]]), uCam: look(ro, [0, 0, 0], 0.3 * Math.sin(f.t * 0.13)), uCamPos: ro, uFov: 1.6, uSegs: this.segs, uWidth: this.width, uPole: this.pole, uGlass: this.glass });
+    this.p.use({ ...base, uRes: [dst.w, dst.h], uR4: rot4([[0, 3, t * a * 1.4 + this.ph], [1, 2, t * b], [2, 3, t * c * 1.2], [0, 1, t * d]]), uCam: C, uCamPos: eyeAt(ro, C, base.uEye as number, 1.6, D), uD: D, uFov: 1.6, uSegs: this.segs, uWidth: this.width, uPole: this.pole, uGlass: this.glass });
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (this.segs + 1) * 2, this.n);
     gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(g.vao); m.resolve(dst);
   }
@@ -101,10 +102,10 @@ export class Swarm implements SceneInst {
   }
   ready() { return this.p.ready() && this.back.ready(); }
   render(dst: Target, f: Frame, base: Uniforms) {
-    const g = this.ctx.g, { gl } = g, m = msaaFor(g, dst.w, dst.h); const el = [0.75, 0.5, 0.1, 0.45, 0.35, 0.15][this.mode] + 0.3 * Math.sin(f.t * 0.16 + this.ph), d = [2.5, 2.5, 2.1, 2.5, 2.9, 2.5][this.mode] + 0.6 * Math.sin(f.t * 0.23 + this.ph), ro = orbit(0, d, el, this.ph + f.t * 0.12);
+    const g = this.ctx.g, { gl } = g, m = msaaFor(g, dst); const el = [0.75, 0.5, 0.1, 0.45, 0.35, 0.15][this.mode] + 0.3 * Math.sin(f.t * 0.16 + this.ph), d = [2.5, 2.5, 2.1, 2.5, 2.9, 2.5][this.mode] + 0.6 * Math.sin(f.t * 0.23 + this.ph), ro = orbit(0, d, el, this.ph + f.t * 0.12), C = look(ro, [0, this.mode < 2 ? -0.15 : 0, 0], 0.2 * Math.sin(f.t * 0.13));
     m.begin(); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(g.vao); this.back.use({ ...base, uRes: [dst.w, dst.h], uGlow: 1 }); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.bindVertexArray(this.v.vao);
-    this.p.use({ ...base, uRes: [dst.w, dst.h], uCam: look(ro, [0, this.mode < 2 ? -0.15 : 0, 0], 0.2 * Math.sin(f.t * 0.13)), uCamPos: ro, uFov: 1.6, uCount: this.n, uMode: this.mode });
+    this.p.use({ ...base, uRes: [dst.w, dst.h], uCam: C, uCamPos: eyeAt(ro, C, base.uEye as number, 1.6, d * 0.75), uD: d * 0.75, uFov: 1.6, uCount: this.n, uMode: this.mode });
     gl.drawArraysInstanced(gl.TRIANGLES, 0, this.verts, this.n);
     gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(g.vao); m.resolve(dst);
   }

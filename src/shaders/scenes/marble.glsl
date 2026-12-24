@@ -12,5 +12,5 @@ vec3 trace(vec2 p,out float ed){
   } float w=dot(p,normalize(uA.wz-.5+1e-3)); return mix(pal(.5),inks(floor(w*3.+99.)),.55); }
 vec4 render(vec2 p){
   p*=mix(.55,1.05,.5+.5*cos(uTime*.11+uA.w*6.)); p=rot(.25*sin(uTime*.06)+uA.y*3.)*p+.25*vec2(sin(uTime*.08),cos(uTime*.07))+uPtr*.1; p+=.012*(tn4(vec3(p*2.5,uTime*.12)).xy-.5)*2.; float px=1./uRes.y; vec3 c=vec3(0); float ed=0.,e; for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5)*px; c+=trace(p+o,e); ed+=e; } c*=.25; ed*=.25;
-  c*=.84+.16*ed; float g=tn(vec3(p*90.,1.))*.5+tn(vec3(p*210.,2.))*.5; c*=.95+.1*g; float sh=tn(vec3(p*1.4+uTime*.05,uTime*.07)); c*=.9+.25*sh; c+=pal(.5)*pow(sh,10.)*3.*(.5+uKick); return vec4(c,1.); }
+  c*=.84+.16*ed; float g=tn(vec3(p*90.,1.))*.5+tn(vec3(p*210.,2.))*.5; c*=.95+.1*g; float sh=tn(vec3(p*1.4+uTime*.05,uTime*.07)); c*=.9+.25*sh; sS=.25-.5*sh; /* the sheet lies on slow water */ c+=pal(.5)*pow(sh,10.)*3.*(.5+uKick); return vec4(c,1.); }
 #include scenefoot

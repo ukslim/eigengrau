@@ -15,7 +15,11 @@ uniform sampler2D uPal, uField, uSpec, uBlue;
 uniform sampler3D uNoise;
 uniform vec3 uKeys[4];    // shadow, mid, light, accent
 uniform vec2 uPtr;        // where the viewer is leaning (-1..1, eased, fades to 0)
-uniform float uEye;       // stereo: where this eye sees something infinitely far away, relative to where one eye alone would (in p units; left < 0 < right, 0 = not stereo)
+#ifdef STEREO
+uniform float uEye;       // stereo: where this eye sees something infinitely far away, relative to where one eye alone would (in p units; left < 0 < right, 0 = the middle)
+#else
+const float uEye=0.; // a constant, so that everything done with it melts away
+#endif
 
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 float sat(float x){ return clamp(x,0.,1.); }
@@ -64,8 +68,13 @@ float torus(vec3 p,vec2 t){ return length(vec2(length(p.xz)-t.x,p.y))-t.y; }
 // thin-film interference tint, c = cos(view angle), d = film thickness (~1..4)
 vec3 film(float c,float d){ float x=d*sqrt(1.-(1.-c*c)*.5); return .5+.5*cos(TAU*(x*vec3(1.,1.22,1.5)+vec3(0.,.02,.05))); }
 mat3 look(vec3 ro,vec3 ta,float roll){ vec3 f=normalize(ta-ro), r=normalize(cross(f,vec3(sin(roll),cos(roll),0.))), u=cross(r,f); f=normalize(f+r*uPtr.x*.38+u*uPtr.y*.26); r=normalize(cross(f,u)); return mat3(r,cross(r,f),f); }
+float sS=0.,sD=0.; // stereo: how far behind the screen this pixel is (1 = infinitely far, 0 = on it, negative = in front), and the D given to eye()
 // Stereo: call between look() and the ray. Moves sideways to this eye and shears the view, so whatever is D ahead lands on the screen, nearer things float in front and further ones sit behind. foc = the z given to the ray.
-void eye(inout vec3 ro,inout vec2 p,mat3 cam,float foc,float D){ ro+=cam[0]*(uEye*D/foc); p.x-=uEye; }
+void eye(inout vec3 ro,inout vec2 p,mat3 cam,float foc,float D){ ro+=cam[0]*(uEye*D/foc); p.x-=uEye; sS=1.; sD=D; }
+// and once the ray has hit something, t along rd, this notes how far away it was
+void ahead(float t,vec3 rd,mat3 cam){ sS=1.-sD/max(t*dot(rd,cam[2]),1e-4); }
+// p, for a flat layer s behind the screen. For after eye(), which leaves p at infinity.
+vec2 sheet(vec2 p,float s){ return p+vec2(uEye*(1.-s),0); }
 float ellip(vec3 p,vec3 r){ float a=length(p/r),b=length(p/(r*r)); return a*(a-1.)/max(b,1e-4); }
 float cap(vec3 p,vec3 a,vec3 b,float r){ vec3 q=p-a,d=b-a; return length(q-d*sat(dot(q,d)/dot(d,d)))-r; }
 float rcone(vec3 p,float r1,float r2,float h){ vec2 q=vec2(length(p.xz),p.y); float b=(r1-r2)/h,a=sqrt(1.-b*b),k=dot(q,vec2(-b,a)); if(k<0.) return length(q)-r1; if(k>a*h) return length(q-vec2(0,h))-r2; return dot(q,vec2(a,b))-r1; }

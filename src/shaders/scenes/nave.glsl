@@ -17,7 +17,7 @@ float map(vec3 p){ float zz=(fract(p.z/SP)-.5)*SP; float x=abs(p.x);
 vec4 render(vec2 p){
   float z=uFlow*.85+uSeed*90.; vec3 ro=vec3(.8*sin(uTime*.09),1.25+.8*sin(uTime*.07+uA.x*6.),z); mat3 cam=look(ro,ro+vec3(.35*sin(uTime*.11),.28+.22*sin(uTime*.083),1.),.1*sin(uTime*.13)); eye(ro,p,cam,1.05,2.5); vec3 rd=cam*normalize(vec3(p,1.05)); float sg=uA.y>.5?1.:-1.; L=normalize(vec3(sg*1.,.62,.32)); // toward the sun
   float t=.02,d; bool hit=false; for(int i=0;i<110;i++){ d=map(ro+rd*t); if(d<.0012*t+.0004){hit=true;break;} t+=d; if(t>46.) break; }
-  vec3 q=ro+rd*t; vec3 col=vec3(0); float m; float wx=W+.45; vec3 stone=mix(vec3(.6,.52,.42),pal(.45),.35)*.95;
+  if(hit) ahead(t,rd,cam); vec3 q=ro+rd*t; vec3 col=vec3(0); float m; float wx=W+.45; vec3 stone=mix(vec3(.6,.52,.42),pal(.45),.35)*.95;
   float fl=0.; vec3 rq=q,rr=rd; if(hit){ vec3 n=normalAt(q,.003+.0008*t); bool flo=q.y<.02; 
     if(abs(q.x)>wx-.03){ float k; vec3 g=pane(q.z,q.y,sign(q.x),k); col=mix(stone*.05,g*(sign(q.x)==sg?2.3:1.25),k); }
     else { float ao=occl(q,n,.09); float dl=0.; vec3 s=q+n*.01; float tw=(sg*wx-s.x)/L.x; vec3 h=s+L*tw; float k; vec3 g=pane(h.z,h.y,sg,k); float zc=(fract((s+L*(sg*W-s.x)/L.x).z/SP+.5)-.5)*SP; float sh=smoothstep(.2,.3,abs(zc)); if(flo){ vec2 tl=q.xz*1.6; float ck=mod(floor(tl.x)+floor(tl.y),2.); stone=mix(pal(.12)*.35,stone,ck*.7+.15); } col=stone*(g*sat(dot(n,L))*3.*sh+ao*(.07*pal(.5)+.16*pal(.3)*(.5+.5*n.y))); col+=stone*pal(.62)*.16*ao*sat(-n.x*sign(q.x)*.5+.5); 

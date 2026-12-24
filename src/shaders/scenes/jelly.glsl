@@ -10,14 +10,14 @@ float jelly(vec3 p,float id,out float te){
   float fr=a2*3.+y*5.-t; float arm=abs(r2-.13-.07*sin(fr)*sat(y*2.)-.03*sin(fr*2.7+1.))-.004; arm=max(arm,max(-y,y-1.5-id*.6)); te=min(ten,arm); 
   float ring=abs(length(vec2(r-.2-.05*cos(a*4.),p.y-.12))-.05)-.004; return min(bell,ring); }
 vec4 render(vec2 p){
-  vec3 ro=vec3(.6*sin(uTime*.07),uFlow*.22+uSeed*60.,uTime*.16); mat3 cam=look(ro,ro+vec3(.35*sin(uTime*.05),.28+.12*sin(uTime*.08),1.),.16*sin(uTime*.09)); vec3 rd=cam*normalize(vec3(p,1.25));
+  vec3 ro=vec3(.6*sin(uTime*.07),uFlow*.22+uSeed*60.,uTime*.16); mat3 cam=look(ro,ro+vec3(.35*sin(uTime*.05),.28+.12*sin(uTime*.08),1.),.16*sin(uTime*.09)); eye(ro,p,cam,1.25,1.8); vec3 rd=cam*normalize(vec3(p,1.25));
   float up=rd.y*.5+.5; vec3 col=mix(uKeys[0]*.35,mix(uKeys[1],pal(.3),.35)*.6,smoothstep(.35,1.05,up)); // water
   float an=atan(p.x+.3*sin(uTime*.05),1.75-p.y); float ry=tn(vec3(an*9.,uTime*.13,3.))*tn(vec3(an*23.,uTime*.2,7.)); col+=pal(.45)*pow(ry,1.5)*1.5*smoothstep(-.9,1.2,p.y); col+=pal(.5)*.25*exp(-length(p-vec2(0,1.5))*1.6);
-  vec3 S=vec3(2.7,3.3,3.); float t=.3+.12*blue(gl_FragCoord.xy).x; vec3 acc=vec3(0); float al=0.;
+  vec3 S=vec3(2.7,3.3,3.); float t=.3+.12*blue(gl_FragCoord.xy).x; vec3 acc=vec3(0); float al=0.,iz=0.;
   for(int i=0;i<84;i++){ vec3 q=ro+rd*t; vec3 c=floor(q/S); vec3 h=h33(c); vec3 l=(fract(q/S)-.5)*S; float d=.7,te=1.; 
-    if(h.x>.3){ l.xz-=(h.yz-.5)*.9; l.y-=.55+.16*sin(uTime*(1.1+h.y*.5)+h.y*40.-1.); float sc=.62+.42*h.z; l.xy*=rot((h.x-.65)*.9); d=jelly(l/sc,h.y,te)*sc; te*=sc; vec3 a=pal(h.z*.5+.35+.12*l.y); vec3 b=pal(h.z*.5+.6+.1*l.y); float f=exp(-t*.21); float pu=pow(sat(.5+.5*sin(l.y*4.+uBeat*PI*.5+h.x*6.)),6.); acc+=(a*.0085/(abs(d)+.011)+b*.0032/(abs(te)+.005)*(1.+3.5*pu*(.3+uKick)))*f*.42; al+=.004/(abs(d)+.01)*f; d=min(abs(d),abs(te)*1.0); }
+    if(h.x>.3){ l.xz-=(h.yz-.5)*.9; l.y-=.55+.16*sin(uTime*(1.1+h.y*.5)+h.y*40.-1.); float sc=.62+.42*h.z; l.xy*=rot((h.x-.65)*.9); d=jelly(l/sc,h.y,te)*sc; te*=sc; vec3 a=pal(h.z*.5+.35+.12*l.y); vec3 b=pal(h.z*.5+.6+.1*l.y); float f=exp(-t*.21); float a0=lum(acc),pu=pow(sat(.5+.5*sin(l.y*4.+uBeat*PI*.5+h.x*6.)),6.); acc+=(a*.0085/(abs(d)+.011)+b*.0032/(abs(te)+.005)*(1.+3.5*pu*(.3+uKick)))*f*.42; iz+=(lum(acc)-a0)/t; al+=.004/(abs(d)+.01)*f; d=min(abs(d),abs(te)*1.0); }
     t+=clamp(d*.62,.016+.004*t,.42); if(t>13.) break; }
-  col=col*exp(-al*.25)+acc*(1.-exp(-t));
-  for(int k=0;k<3;k++){ float z=1.5+float(k)*1.4; vec2 u=(p*z+vec2(uTime*.05,-uFlow*.12))*3.+float(k)*17.; vec2 g=floor(u),f=fract(u)-.5; vec2 h=h22(g)-.5; float s=length(f-h*.7); col+=pal(.5)*smoothstep(.045,.0,s)*pow(h21(g+3.),4.)*.7; } // marine snow
+  col=col*exp(-al*.25)+acc*(1.-exp(-t)); if(iz>0.) ahead((lum(col)+.02)/iz,rd,cam);
+  for(int k=0;k<3;k++){ float z=1.5+float(k)*1.4; vec2 u=(sheet(p,.45*float(k)-.5)*z+vec2(uTime*.05,-uFlow*.12))*3.+float(k)*17.; vec2 g=floor(u),f=fract(u)-.5; vec2 h=h22(g)-.5; float s=length(f-h*.7); col+=pal(.5)*smoothstep(.045,.0,s)*pow(h21(g+3.),4.)*.7; } // marine snow
   return vec4(col,sat(al*1.1)); }
 #include scenefoot

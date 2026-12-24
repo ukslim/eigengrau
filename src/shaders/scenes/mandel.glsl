@@ -16,10 +16,11 @@ vec4 one(vec2 p){
     if(i>2&&r2<tr){ tr=r2; tz=z; }
     if(r2<dot(d*s,d*s)||m>=L-1){ d=z/s; m=0; }     // Zhuoran's rebasing: no glitches, one reference
   }
-  if(i>=N) return vec4(uKeys[0]*.15+pal(.7+tr*.5)*.05*(1.+3.*uKick),0.);
+  sS=.5; if(i>=N) return vec4(uKeys[0]*.15+pal(.7+tr*.5)*.05*(1.+3.*uKick),0.);
   float sn=float(i)+1.-log2(.5*log(r2)/log(2.)*.5);
   float de=sqrt(r2)*.5*log(r2)/max(length(dd),1e-20);  // distance estimate in screen units
   float e=de*uRes.y/fine(1080.)*.5; 
+  sS-=.7*sat(.2*log(1.+de*50.)); // a canyon with the set along the bottom
   float t=log(max(sn-uBase,0.)+1.);
   vec3 c=pal(t*.55-uTime*.035+.08*log(tr+1e-3)*.4);
   // slope shading from the derivative direction

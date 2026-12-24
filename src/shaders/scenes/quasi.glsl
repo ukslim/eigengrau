@@ -10,7 +10,7 @@ float H(vec2 p){
   return q*.75+pl*mix(.15,.55,uA.w);
 }
 vec4 render(vec2 p){
-  float h=H(p), e=.004; vec2 g=vec2(H(p+vec2(e,0))-h,H(p+vec2(0,e))-h)/e; vec3 n=normalize(vec3(-g*.09,1.)); 
+  float h=H(p), e=.004; sS=.1-.35*h; vec2 g=vec2(H(p+vec2(e,0))-h,H(p+vec2(0,e))-h)/e; vec3 n=normalize(vec3(-g*.09,1.)); 
   float lv=h*mix(2.5,5.,uB.y)+uTime*.12; float f=field(p*.4+n.xy*.12).x;
   vec3 c=pal(lv*.33+f*.18*uFieldAmt); 
   vec3 L=normalize(vec3(sin(uTime*.5),cos(uTime*.37),.8)); float d=sat(dot(n,L)), sp=pow(sat(dot(reflect(vec3(0,0,-1),n),L)),26.);

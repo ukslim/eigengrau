@@ -37,18 +37,18 @@ vec3 lit(vec3 q,vec3 n,vec2 id,float H,float t){
 }
 vec4 render(vec2 p){
   float z=uFlow*1.5+uSeed*70.; float y=mix(.45,2.7,smoothstep(.2,.8,.5+.5*sin(uTime*.16+uA.x*6.))); vec3 ro=vec3(.5+.18*sin(uTime*.3),y,z);
-  vec3 ta=ro+vec3(.55*sin(uTime*.11+uA.y*6.),-.12-.2*(y-.4),1.); if(y>.4&&uA.w>.7) ta.x*=1.8; mat3 cam=look(ro,ta,.3*sin(uTime*.19)); vec3 rd=cam*normalize(vec3(p,1.05));
+  vec3 ta=ro+vec3(.55*sin(uTime*.11+uA.y*6.),-.12-.2*(y-.4),1.); if(y>.4&&uA.w>.7) ta.x*=1.8; mat3 cam=look(ro,ta,.3*sin(uTime*.19)); eye(ro,p,cam,1.05,.65); vec3 rd=cam*normalize(vec3(p,1.05));
   vec3 n; vec2 id; float H; float t=trace(ro,rd,n,id,H,90); vec3 col=skyc(rd); float al=0.;
   vec3 fogc=pal(.72)*.32+pal(.6)*.1;
   if(t<1e4){
-    vec3 q=ro+rd*t; col=lit(q,n,id,H,t); bool g=id.x<-900.;
+    ahead(t,rd,cam); vec3 q=ro+rd*t; col=lit(q,n,id,H,t); bool g=id.x<-900.;
     float fr=mix(.04,1.,pow(1.-sat(dot(n,-rd)),5.));
     vec3 nn=n; if(g){ vec2 w=(vec2(tn(vec3(q.xz*22.,uTime*2.)),tn(vec3(q.zx*22.,uTime*2.+9.)))-.5); float pud=smoothstep(.35,.65,tn(vec3(q.xz*2.3,1.))); nn=normalize(n+vec3(w.x,0,w.y)*mix(.22,.03,pud)); fr=mix(.25,.9,fr)*mix(.45,1.,pud); }
     vec3 r=reflect(rd,nn),n2; vec2 i2; float H2; float t2=trace(q+n*.002,r,n2,i2,H2,g?40:14); vec3 rc=skyc(r); if(t2<1e4){ rc=lit(q+r*t2,n2,i2,H2,t+t2); rc=mix(fogc,rc,exp(-(t+t2)*.06)); }
     col+=rc*fr*(g?1.:.7); col=mix(fogc,col,exp(-t*.055)); al=exp(-t*.05);
   }
   // rain
-  for(int i=0;i<3;i++){ float k=float(i)+1.; vec2 u=p*vec2(18.,1.3)*k*.7; u.x+=p.y*.8; u.y+=uTime*(5.+k); vec2 c=floor(u); c.y=floor(u.y+h11(c.x+k*9.)*9.); float dr=step(.93,h21(c+k*7.))*smoothstep(.12,.0,abs(fract(u.x)-.5)); col+=dr*.035*uKeys[2]; }
+  for(int i=0;i<3;i++){ float k=float(i)+1.; vec2 u=sheet(p,.4*k-.8)*vec2(18.,1.3)*k*.7; u.x+=p.y*.8; u.y+=uTime*(5.+k); vec2 c=floor(u); c.y=floor(u.y+h11(c.x+k*9.)*9.); float dr=step(.93,h21(c+k*7.))*smoothstep(.12,.0,abs(fract(u.x)-.5)); col+=dr*.035*uKeys[2]; }
   return vec4(col,al);
 }
 #include scenefoot

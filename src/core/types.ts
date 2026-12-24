@@ -49,8 +49,8 @@ export interface SceneDef {
   tags: string[];
   /** restrict fields that suit this scene */
   fields?: string[];
-  /** can be drawn from either eye: its camera goes through eye() or eyeAt() */
-  stereo?: boolean;
+  /** stereo: a surface rather than a space, so it is drawn once, with a height in sS, and shifted for each eye */
+  relief?: boolean;
   /** warps that would wreck it */
   noWarp?: boolean;
   make(ctx: Ctx, r: Rng, uniforms: Uniforms): SceneInst;

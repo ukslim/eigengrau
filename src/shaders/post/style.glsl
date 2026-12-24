@@ -2,7 +2,13 @@
 // Eleven ways to paint. Whatever the scene was, it is now made of something else.
 uniform sampler2D uX; uniform int uStyle; uniform float uReveal;
 float U; 
-vec3 S(vec2 u){ vec3 c=texture(uX,abs(1.-abs(1.-u))).rgb; return c/(1.+lum(c)*.32)*1.12; }
+#ifdef STEREO
+layout(location=1) out vec4 outDepth; uniform sampler2D uS; vec4 zs=vec4(0); // a stroke hangs at the average depth of what it is a picture of
+#define NOTE(u) zs+=textureLod(uS,abs(1.-abs(1.-(u))),0.)
+#else
+#define NOTE(u)
+#endif
+vec3 S(vec2 u){ NOTE(u); vec3 c=texture(uX,abs(1.-abs(1.-u))).rgb; return c/(1.+lum(c)*.32)*1.12; }
 vec3 satu(vec3 c,float k){ return max(mix(vec3(lum(c)),c,k),0.); }
 vec2 flow(vec2 fc){ vec2 e=vec2(5.*U,0); float l=lum(S((fc-e)/uRes)),r=lum(S((fc+e)/uRes)),d=lum(S((fc-e.yx)/uRes)),u=lum(S((fc+e.yx)/uRes)); vec2 g=vec2(r-l,u-d); vec2 t=vec2(-g.y,g.x); float m=length(t); float a=tn(vec3(fc/uRes.y*2.6,uSeed*9.+uTime*.03))*TAU*1.6; vec2 w=vec2(cos(a),sin(a)); if(dot(t,w)<0.) t=-t; return normalize(mix(w,t/max(m,1e-4),smoothstep(.015,.12,m))+1e-5); }
 float glyph(int n,vec2 p){ p=floor(p*vec2(4.,-4.)*1.15+2.5); if(p.x<0.||p.x>4.||p.y<0.||p.y>4.) return 0.; int a=int(p.x+5.*p.y); return float((n>>a)&1); }
@@ -34,4 +40,8 @@ vec3 paint(vec2 fc){
 void main(){
   U=max(uRes.y/1080.,.5); vec4 o=texture(uX,vUv); vec2 p=(vUv*2.-1.)*vec2(uRes.x/uRes.y,1.); float R=uReveal*2.9,d=length(p)+.12*(tn(vec3(p*4.,uSeed*9.))-.5); float k=smoothstep(R,R-.05,d); if(k<=0.){ outColor=o; } else outColor=vec4(mix(o.rgb,paint(gl_FragCoord.xy),k),o.a);
   if(!finite(outColor)) outColor=vec4(0,0,0,o.a); outColor.rgb=min(outColor.rgb,1e3);
-  if(uReveal<1.) outColor.rgb+=pal(.55)*exp(-abs(d-R)*22.)*2.2*(1.-uReveal); }
+  if(uReveal<1.) outColor.rgb+=pal(.55)*exp(-abs(d-R)*22.)*2.2*(1.-uReveal);
+#ifdef STEREO
+  vec4 z=textureLod(uS,vUv,0.); outDepth=vec4(mix(z.r/max(z.g,1e-4),zs.r/max(zs.g,1e-4),zs.g>0.?k:0.),1,0,1);
+#endif
+}
