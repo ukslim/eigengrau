@@ -14,7 +14,7 @@ vec4 render(vec2 p){
     vec3 q=ro+rd*t,n=normalAt(q,.006); map(q); float f=gF; vec2 u=gU; float ao=sat(occl(q,n,.08)*1.1); vec3 l=normalize(ro+rd*.8-q); float at=1./(1.+t*t*.05);
     float dif=sat(dot(n,l)); vec3 r=reflect(rd,n); vec3 alb=pal(.12+f*.4+u.y*.12);
     col=alb*dif*at*1.5*ao+pow(sat(dot(r,l)),30.)*at*uKeys[2]*1.1+pow(1.-sat(dot(n,-rd)),4.)*uKeys[3]*.35*ao;
-    vec2 g=abs(fract(vec2(u.x*6.,q.z*.75))-.5); vec2 w=fwidth(vec2(u.x*6.,q.z*.75))*.8+.012; float gr=max(smoothstep(w.x,.0,.5-g.x),smoothstep(w.y,.0,.5-g.y)); 
+    vec2 g=abs(fract(vec2(u.x*6.,q.z*.75))-.5); vec2 w=fwidth(vec2(u.x*6.,q.z*.75))*.8*fine(1224.)+.012; float gr=max(smoothstep(w.x,.0,.5-g.x),smoothstep(w.y,.0,.5-g.y)); 
     float ring=exp(-abs(fract(q.z*.0625-uBeat*.25)-.5)*14.);
     col+=pal(.55+q.z*.03)*gr*(.25+3.*ring)*exp(-t*.06)*step(.25,uB.x);
     col+=pal(.65+f*.25)*smoothstep(.5,.95,f)*uFieldAmt*(.45+1.7*uKick)*ao;

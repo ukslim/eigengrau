@@ -14,6 +14,6 @@ void main(){
   // title card: type that condenses out of noise
   if(uTitleAmt>0.){ vec2 q=(u-uTitleBox.xy)/uTitleBox.zw; vec2 e=vec2(u.x*uRes.x/uRes.y,u.y); float n=fbm3(vec3(e*7.,uTitleSeed)); q+=(tn4(vec3(e*11.,uTitleSeed+uTime*.4)).xy-.5)*.12*pow(1.-uTitleAmt,2.); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ vec4 a=texture(uTitle,vec2(q.x,1.-q.y)); float k=smoothstep(1.-uTitleAmt*1.35,1.35-uTitleAmt*1.35,1.-n+.0); float ed=smoothstep(0.,.12,q.x)*smoothstep(1.,.88,q.x)*smoothstep(0.,.12,q.y)*smoothstep(1.,.88,q.y); x=mix(x/(1.+a.g*2.2*uTitleAmt*ed*(.4+lum(x))),vec3(1.6),a.r*k*ed); } }
   x*=mix(1.,smoothstep(.95,.12,r2),.62); float av=0.; for(int i=0;i<5;i++) av+=lum(texture(uLow,.5+vec2(i==1?.3:i==2?-.3:0.,i==3?.3:i==4?-.3:0.)).rgb)*.2; x/=1.+max(av-.42,0.)*.75; x+=uFlash*uKeys[2]+glow; x=tone(x*uFade);
-  x=pow(x,vec3(1./2.2)); if(uCrt>0.) x*=1.-uCrt*.12*(.5+.5*cos(gl_FragCoord.y*PI*.5));
+  x=pow(x,vec3(1./2.2)); if(uCrt>0.) x*=1.-uCrt*.12*(.5+.5*cos(gl_FragCoord.y/fine(1440.)*PI*.5));
   vec4 n=blue(gl_FragCoord.xy); x+=(n.rgb+n.gbr-1.)*(uGrain*(1.-.6*lum(x))+1./255.); outColor=vec4(x,1);
 }

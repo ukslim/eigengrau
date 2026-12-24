@@ -33,10 +33,10 @@ vec4 render(vec2 p){
     vec3 q=ro+rd*t; float e=.01+.004*t; float h=hgt(q.xz); vec3 n=normalize(vec3(h-hgt(q.xz+vec2(e,0)),e,h-hgt(q.xz+vec2(0,e))));
     float back=sat(dot(n,normalize(vec3(sunp.x,.55,sunp.z)))), side=sat(dot(n,normalize(vec3(-.7,.5,-.5)))); vec3 alb=pal(.1+h*.17+.08*tn(q*3.));
     col=alb*(back*1.3*pal(.5)+side*.4*uKeys[2]+.08);
-    vec2 g=abs(fract(q.xz*2.)-.5), w=fwidth(q.xz*2.)+.02; float gr=max(smoothstep(w.x*1.3,.0,.5-g.x),smoothstep(w.y*1.3,.0,.5-g.y)); 
+    vec2 g=abs(fract(q.xz*2.)-.5), w=fwidth(q.xz*2.)*fine(1152.)+.02; float gr=max(smoothstep(w.x*1.3,.0,.5-g.x),smoothstep(w.y*1.3,.0,.5-g.y)); 
     float wave=exp(-abs(fract(q.z*.05-uBeat*.25)-.5)*12.); float gw=style>=2.||uB.y>.55?1.:0.;
     col=mix(col,col*.25,gw*.7); col+=gw*pal(.55+h*.18)*gr*(.55+3.5*wave)*exp(-t*.045);
-    float cn=h*9.-uTime*.2; float cl=smoothstep(1.5,0.,abs(fract(cn)-.5)/(fwidth(cn)+1e-3)); col+=(1.-gw)*pal(.6)*cl*(.12+1.2*wave)*exp(-t*.06);
+    float cn=h*9.-uTime*.2; float cl=smoothstep(1.5,0.,abs(fract(cn)-.5)/(fwidth(cn)*fine(1152.)+1e-3)); col+=(1.-gw)*pal(.6)*cl*(.12+1.2*wave)*exp(-t*.06);
     col+=pal(.5)*pow(1.-sat(dot(n,-rd)),4.)*.5*back;
     col=mix(fog,col,exp(-t*t*.0028)); al=exp(-t*.06);
   } else if(wat){

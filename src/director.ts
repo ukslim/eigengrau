@@ -38,10 +38,11 @@ export class Shot {
     const u = this.live(f), rel = global.beat - start; let ph = s.phases[0]; for (const p of s.phases) if (p.at <= rel) ph = p; if (this.last && ph !== this.last) this.pulse = 1; this.last = ph; this.pulse *= Math.exp(-global.dt * 5);
     this.field.step(f, { ...u, ...this.layers[0].base });
     const ts = this.layers.map((l) => {
-      const k = l.cost >= 1.2 ? rs : Math.min(1, rs * 1.35), q = (x: number) => Math.max(16, Math.round((x * l.scale * k) / 8) * 8), t = g.acquire(q(w), q(h)), b = { ...u, ...l.base, uField: this.field.tex };
+      const k = l.cost >= 1.2 ? rs : Math.min(1, rs * 1.35), q = (x: number) => FORCE.ss ? Math.round((x * FORCE.ss) / 8) * 8 : Math.max(16, Math.round((x * l.scale * k) / 8) * 8), t = g.acquire(q(w), q(h)), b = { ...u, ...l.base, uField: this.field.tex };
       l.inst.update?.(f, b); l.inst.render(t, f, b); return t; });
-    const c = { ...u, ...this.layers[0].base, uField: this.field.tex, uRes: [w, h] }; let out = g.acquire(w, h);
-    g.pass(g.program('layer'), out, { ...c, uX: ts[0].tex, uY: (ts[1] ?? ts[0]).tex, uMix: ts[1] ? s.mix : 0, uMixAmt: s.mixAmt, uWarp: FORCE.warp ?? ph.warp, uWarpAmt: ph.warpAmt, uW: ph.warpP, uExpo: 1 }); ts.forEach((t) => g.release(t));
+    const c = { ...u, ...this.layers[0].base, uField: this.field.tex, uRes: [w, h] }; let out = g.acquire(w, h); const big = (FORCE.ss ?? 1) > 1 ? g.acquire(Math.round((w * FORCE.ss!) / 8) * 8, Math.round((h * FORCE.ss!) / 8) * 8) : null;
+    g.pass(g.program('layer'), big ?? out, { ...c, uX: ts[0].tex, uY: (ts[1] ?? ts[0]).tex, uMix: ts[1] ? s.mix : 0, uMixAmt: s.mixAmt, uWarp: FORCE.warp ?? ph.warp, uWarpAmt: ph.warpAmt, uW: ph.warpP, uExpo: 1 }); ts.forEach((t) => g.release(t));
+    if (big) { big.shrink(out); g.release(big); }
     if (s.phases.some((p) => p.fb > 0)) {
       if (!this.hist || this.hist[0].w !== w || this.hist[0].h !== h) { this.hist?.forEach((t) => t.dispose()); this.hist = [g.target(w, h), g.target(w, h)]; }
       const [r, wr] = this.hist, dtk = Math.min(2, global.dt * 60); g.pass(g.program('feedback'), wr, { ...c, uX: out.tex, uPrev: r.tex, uF: [ph.fbP[0] * dtk, ph.fbP[1] * dtk, ph.fbP[2] * dtk, ph.fbP[3]], uFb: ph.fb ** dtk, uFc: [0.12 * Math.sin(this.t * 0.31), 0.09 * Math.cos(this.t * 0.27)] });

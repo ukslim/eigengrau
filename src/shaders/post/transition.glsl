@@ -21,7 +21,7 @@ void main(){
   else if(uType==7){ // hex flip
     vec2 z=vec2(1.,1.7320508)*.17; vec2 a=mod(p,z)-z*.5,b=mod(p-z*.5,z)-z*.5; vec2 g=dot(a,a)<dot(b,b)?a:b,ce=p-g; float dl=length(ce)*.32+.18*h21(floor(ce*50.)); float k=sat((m-dl*.55)*2.8); float ca=cos(k*PI); vec2 q=ce+vec2(g.x/max(abs(ca),.02),g.y); bool ou=abs(g.x)>z.x*.5*abs(ca)+.002; vec2 v=(k<.5?q:q)/asp()*.5+.5; c=k<=0.?A(u):k>=1.?B(u):ou?vec4(0):(k<.5?A(v):B(v))*(.35+.65*abs(ca)+1.2*pow(1.-abs(ca),2.)); }
   else if(uType==8){ // glitch
-    float q=floor(uM*22.); float amp=sin(m*PI); vec2 bl=floor(u*vec2(14.,26.)*(1.+mod(q,3.))); float r=h21(bl+q); float sh=step(1.-amp*.65,r)*(h21(bl+q+9.)-.5)*.35; float ln=(h21(vec2(floor(u.y*uRes.y/3.),q))-.5)*.025*amp; vec2 v=u+vec2(sh+ln,0); float k=step(h21(bl*.5+3.),smoothstep(.15,.85,m)); vec4 a=mix(A(v),B(v),k),d=mix(A(v+vec2(.012*amp,0)),B(v+vec2(.012*amp,0)),k),e=mix(A(v-vec2(.012*amp,0)),B(v-vec2(.012*amp,0)),k); c=vec4(d.r,a.g,e.b,a.a); }
+    float q=floor(uM*22.); float amp=sin(m*PI); vec2 bl=floor(u*vec2(14.,26.)*(1.+mod(q,3.))); float r=h21(bl+q); float sh=step(1.-amp*.65,r)*(h21(bl+q+9.)-.5)*.35; float ln=(h21(vec2(floor(u.y*uRes.y/3./fine(1440.)),q))-.5)*.025*amp; vec2 v=u+vec2(sh+ln,0); float k=step(h21(bl*.5+3.),smoothstep(.15,.85,m)); vec4 a=mix(A(v),B(v),k),d=mix(A(v+vec2(.012*amp,0)),B(v+vec2(.012*amp,0)),k),e=mix(A(v-vec2(.012*amp,0)),B(v-vec2(.012*amp,0)),k); c=vec4(d.r,a.g,e.b,a.a); }
   else if(uType==9){ // datamosh: incoming brightness drags outgoing pixels
     vec4 b=B(u); float e=.006; vec2 g=vec2(lum(B(u+vec2(e,0)).rgb)-lum(B(u-vec2(e,0)).rgb),lum(B(u+vec2(0,e)).rgb)-lum(B(u-vec2(0,e)).rgb)); g/=1.+length(g); vec2 bl=floor(u*vec2(48.,27.))/vec2(48.,27.); vec2 bg=vec2(n2(bl*7.+m),n2(bl*7.+9.-m))-.5; vec4 a=A(u+g*.35*s+bg*.22*s); c=mix(a,b,smoothstep(.45,.95,m+(h21(bl+2.)-.5)*.3)); }
   else if(uType==10){ // iris polygon with spin
@@ -31,7 +31,7 @@ void main(){
   else if(uType==12){ // white-out on the drop
     float k=step(.5,m); c=mix(A(.5+(u-.5)*(1.-.12*m*m)),B(.5+(u-.5)*(1.-.1*(1.-m))),k); c.rgb+=uKeys[2]*(m<.5?pow(m*2.,6.)*2.5:3.5*exp(-(m-.5)*11.)); }
   else if(uType==13){ // phosphor curtain: spectral sort columns
-    float k=smoothstep(0.,.5,m)*smoothstep(1.,.5,m); float x=floor(u.x*uRes.x/2.); float o=pow(h11(x+uTs),2.)*k; vec2 v=vec2(u.x,mix(u.y,floor(u.y*(3.+h11(x)*9.))/(3.+h11(x)*9.),smoothstep(.0,.6,k*1.4-h11(x*.37)*.5))); c=mix(A(v),B(v),smoothstep(.3,.7,m+(h11(x*3.)-.5)*.3)); c.rgb*=1.+o; }
+    float k=smoothstep(0.,.5,m)*smoothstep(1.,.5,m); float x=floor(u.x*uRes.x/2./fine(1440.)); float o=pow(h11(x+uTs),2.)*k; vec2 v=vec2(u.x,mix(u.y,floor(u.y*(3.+h11(x)*9.))/(3.+h11(x)*9.),smoothstep(.0,.6,k*1.4-h11(x*.37)*.5))); c=mix(A(v),B(v),smoothstep(.3,.7,m+(h11(x*3.)-.5)*.3)); c.rgb*=1.+o; }
   else if(uType==14){ // log-spiral wipe
     float r=length(p)+1e-4,a=atan(p.y,p.x); float v=fract(a/TAU*2.+log(r)*.55+uTs); c=edge(m,v*.75+.25*sat(r*.5),.07); }
   else { // radial feedback bloom through sparks

@@ -18,7 +18,7 @@ vec4 render(vec2 p){
   // sine scroller
   float sy=q.y+.62-.12*sin(q.x*2.6+t*2.4); float sh=.125; if(abs(sy)<sh){ vec2 u=vec2((q.x*.5+t*.42)/uTextW,.5-sy/sh*.5*1.); float a=texture(uText,vec2(fract(u.x),u.y)).a; float sd=texture(uText,vec2(fract(u.x-.008/uTextW),u.y-.08)).a; c*=.16; c=mix(c,vec3(0),sd); c=mix(c,mix(vec3(1.),pal(.35+q.x*.12+t*.2),.25+.75*smoothstep(-.1,.1,-sy))*1.5+.12,a); }
   // CRT mask
-  c*=.78+.22*cos(P0.y*uRes.y*PI/3.); c*=mix(vec3(1),vec3(1.1,.9,1.1)+.1*cos(gl_FragCoord.x*TAU/3.+vec3(0,2,4)),.6); c*=smoothstep(2.4,1.,length(P0*vec2(.72,1.)));
+  c*=.78+.22*cos(P0.y*uRes.y/fine(1440.)*PI/3.); c*=mix(vec3(1),vec3(1.1,.9,1.1)+.1*cos(gl_FragCoord.x/fine(1440.)*TAU/3.+vec3(0,2,4)),.6); c*=smoothstep(2.4,1.,length(P0*vec2(.72,1.)));
   return vec4(c*1.15,sat(lum(c)*2.));
 }
 #include scenefoot

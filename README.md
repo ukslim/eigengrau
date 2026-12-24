@@ -76,6 +76,20 @@ WAVS=<folder> node tools/making-of/build.mjs     # any other engine: one <line i
 
 The narrator is `bf_emma` from [Kokoro](https://github.com/hexgrad/kokoro), an openly licensed (Apache 2.0) text-to-speech model, run through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx).
 
+## Filming it
+
+`tools/film/film.mjs` turns either page into a 3840 × 2160, 60 fps, 10-bit HEVC MP4 in `films/`. Nothing is screen-recorded: the engine advances exactly 1/60 s per frame, however long the frame takes, and the synth renders the matching 800 samples.
+
+```sh
+node tools/film/film.mjs making-of
+node tools/film/film.mjs making-of --nocc                   # no captions in the picture...
+node tools/film/captions.mjs                                # ...and an .srt to upload beside it
+node tools/film/film.mjs demo --seed=eigengrau --dur=1800   # any seed, any number of seconds
+node tools/film/film.mjs demo --stills=12,300               # PNGs of single moments
+```
+
+Scenes are drawn at 7680 × 4320 and averaged down. It takes hours. The picture is written in one-minute pieces, so if it is interrupted, run the same command again and it carries on. Once you are happy with the film, delete its `.work` folder. Needs Google Chrome, and ffmpeg with libx265. The options are listed at the top of the file.
+
 ## Sharing a universe
 
 The page puts a seed in the URL hash (`#k3f9qa`; any string will do). The seed determines the score: themes, tempo, music, shot list, palettes and transitions. Type a different one after the `#` and the page starts that universe. Send the URL and the recipient gets the same programme from the beginning, not from where you were. It is not pixel-identical: simulations depend on frame timing and particle counts on the GPU. Changing the code, such as adding a scene, also reshuffles what a seed means.

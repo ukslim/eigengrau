@@ -14,7 +14,7 @@ vec4 render(vec2 p){
   float lv=h*mix(2.5,5.,uB.y)+uTime*.12; float f=field(p*.4+n.xy*.12).x;
   vec3 c=pal(lv*.33+f*.18*uFieldAmt); 
   vec3 L=normalize(vec3(sin(uTime*.5),cos(uTime*.37),.8)); float d=sat(dot(n,L)), sp=pow(sat(dot(reflect(vec3(0,0,-1),n),L)),26.);
-  c*=.25+1.1*d; c+=sp*uKeys[2]*1.1; float w=fwidth(lv); float ln=smoothstep(2.*w,0.,abs(fract(lv)-.5)); c+=ln*pal(lv*.33+.5)*(.35+2.2*uKick)*step(.35,uB.z);
+  c*=.25+1.1*d; c+=sp*uKeys[2]*1.1; float w=fwidth(lv)*fine(1440.); float ln=smoothstep(2.*w,0.,abs(fract(lv)-.5)); c+=ln*pal(lv*.33+.5)*(.35+2.2*uKick)*step(.35,uB.z);
   c*=.55+.6*smoothstep(-.6,.6,h);
   return vec4(c,sat(h*1.2+.5));
 }

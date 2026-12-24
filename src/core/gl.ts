@@ -18,7 +18,7 @@ export function strongGpu(gl: WebGL2RenderingContext) {
 
 export class G {
   readonly gl: WebGL2RenderingContext;
-  readonly parallel: { COMPLETION_STATUS_KHR: number } | null;
+  parallel: { COMPLETION_STATUS_KHR: number } | null;
   readonly timer: any;
   readonly vao: WebGLVertexArrayObject;
   readonly noise3: TexVal;
@@ -260,6 +260,8 @@ export class Target {
     const { gl } = this.g;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.clearColor(r, g, b, a); gl.clear(gl.COLOR_BUFFER_BIT);
   }
+  /** Average down into a smaller target. */
+  shrink(dst: Target) { const { gl } = this.g; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.fbo); gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, dst.w, dst.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
   dispose() { const { gl } = this.g; gl.deleteFramebuffer(this.fbo); this.texs.forEach((t) => gl.deleteTexture(t)); }
 }
 

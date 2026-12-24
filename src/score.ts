@@ -33,7 +33,7 @@ const FORMS: [SectionKind, number, number][][] = [
 ];
 
 /** Overrides: `trans` for development (`?ft=n`), `calm` swaps flashing transitions for a plain fade. */
-export const FORCE: { trans?: number; calm?: boolean; style?: number; warp?: number } = {};
+export const FORCE: { trans?: number; calm?: boolean; style?: number; warp?: number; /** supersampling, when filming */ ss?: number } = {};
 
 /** Scenes that are already a complete picture are layered less often. */
 const d2 = (d: SceneDef) => d.tags.includes('joy') || ['nave', 'aurora'].includes(d.id);

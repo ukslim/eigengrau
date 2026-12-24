@@ -14,7 +14,7 @@ vec4 render(vec2 p){
     float x=p.x/sc; if(abs(x)>1.55) continue; float id=float(i)-floor(scroll);
     float h=H(x,h11(id)*20.,id*.21)*sc*1.05; float ed=smoothstep(1.5,1.2,abs(x)); float yy=y+h*ed; float d=p.y-yy;
     if(d<.03){
-      float e=.004; float h2=H(x+e,h11(id)*20.,id*.21)*sc*1.05*ed; float sl=(h2-h*ed)/(e*sc); float ds=abs(d)/sqrt(1.+sl*sl); float w=1.6/uRes.y;
+      float e=.004; float h2=H(x+e,h11(id)*20.,id*.21)*sc*1.05*ed; float sl=(h2-h*ed)/(e*sc); float ds=abs(d)/sqrt(1.+sl*sl); float w=1.6*fine(1440.)/uRes.y;
       float ln=smoothstep(w*1.7,w*.3,ds)*ed; vec3 lc=mix(uKeys[2],pal(.35+h*.9+k*.25),uA.z)*(1.+h*3.)*(.8+1.4*uKick*step(.5,h11(id+floor(uBeat))));
       float fade=smoothstep(1.,.9,k)*smoothstep(0.,.03,k); if(ln>.01||d<0.){ col+=lc*(ln+exp(-ds*160.)*.12)*fade; if(d<0.){ col+=pal(.2+h)*.045*exp(d*7.)*fade; al=max(al,.9*fade); break; } al=max(al,ln); }
     }

@@ -19,6 +19,8 @@ uniform vec2 uPtr;        // where the viewer is leaning (-1..1, eased, fades to
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 float sat(float x){ return clamp(x,0.,1.); }
 vec3 sat3(vec3 x){ return clamp(x,0.,1.); }
+// Detail measured in pixels was designed on screens up to 1440 lines. h = the tallest this picture is ever drawn live, so this is 1 except when filming.
+float fine(float h){ return max(uRes.y/h,1.); }
 float lum(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
 
 // NaN and Inf by bit pattern. Shader compilers may assume neither exists and quietly drop `x!=x`, isnan() or !(x<k); they cannot drop this.

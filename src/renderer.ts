@@ -5,7 +5,7 @@ import { stage, type Stageable } from './director';
 
 /** One HDR stage in, one finished picture out: bloom, streaks, grading, title card, ripples, and resolution scaling. */
 export class Renderer {
-  fade = 0; private calm: boolean; private manual: boolean;
+  fade = 0; /** where the finished picture goes: the canvas unless filming */ sink: Target | null = null; private calm: boolean; private manual: boolean;
   private bloom: Target[] = []; private streak: [Target, Target] | null = null; private p: Record<'down' | 'up' | 'streak' | 'final', Program>; readonly spec: TexVal;
   rs = 1; gpuMs = 0; private queries: WebGLQuery[] = []; private slow = 0; private fast = 0; private wait = 2; private raised = 0; readonly rip = new Float32Array(32).fill(9); private rn = 0; private title: (TitleTex & { t: number; seed: number }) | null = null;
   constructor(readonly g: G, o: { calm?: boolean; manual?: boolean } = {}) { this.calm = !!o.calm; this.manual = !!o.manual; this.p = { down: g.program('down'), up: g.program('up'), streak: g.program('streak'), final: g.program('final') }; this.spec = { tex: g.texture2D(256, 1, g.gl.R32F, g.gl.RED, g.gl.FLOAT, new Float32Array(256), g.floatLinear, false) }; }
@@ -13,6 +13,7 @@ export class Renderer {
   ripple(x: number, y: number, hue: number) { this.rip.set([x, y, 0, hue], (this.rn++ % 8) * 4); }
   uploadSpectrum(s: Float32Array) { const { gl } = this.g; gl.bindTexture(gl.TEXTURE_2D, this.spec.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RED, gl.FLOAT, s); }
   private size(w: number, h: number) {
+    const k = Math.max(1, h / 1440); w = Math.round(w / k); h = Math.round(h / k); // glow is as wide on film as on screen
     if (this.bloom[0]?.w === w >> 1 && this.bloom[0]?.h === h >> 1) return; this.bloom.forEach((t) => t.dispose()); this.streak?.forEach((t) => t.dispose()); this.bloom = [];
     for (let i = 1; i <= 7 && h >> i > 4; i++) this.bloom.push(this.g.target(w >> i, h >> i, { fmt: 'rgb10' }), this.g.target(w >> i, h >> i, { fmt: 'rgb10' })); this.streak = [this.g.target(w >> 3, h >> 3, { fmt: 'rgb10' }), this.g.target(w >> 3, h >> 3, { fmt: 'rgb10' })];
   }
@@ -23,7 +24,7 @@ export class Renderer {
     let prev = this.bloom[(n - 1) * 2]; for (let i = n - 2; i >= 0; i--) { g.pass(this.p.up, this.bloom[i * 2 + 1], { uX: prev.tex, uY: this.bloom[i * 2].tex, uR: 1.1, uSpread: 0.95 }); prev = this.bloom[i * 2 + 1]; }
     const [s0, s1] = this.streak!; g.pass(this.p.streak, s0, { uX: this.bloom[4].tex, uStep: 1.5 }); g.pass(this.p.streak, s1, { uX: s0.tex, uStep: 7 }); g.pass(this.p.streak, s0, { uX: s1.tex, uStep: 22 });
     const ti = this.title; let ta = 0; if (ti) { ti.t += f.dt; ta = Math.min(1, Math.max(0, (ti.t - 0.6) / 2.2)) * Math.min(1, Math.max(0, (10.5 - ti.t) / 2.5)); } const tw = Math.min(0.72, (h * 1.25) / w), th = ti ? (tw * w) / h / ti.aspect : 0;
-    g.pass(this.p.final, null, { ...u, uX: out.tex, uBloom: prev.tex, uLow: this.bloom[(n - 1) * 2].tex, uStreak: s0.tex, uStreakAmt: 0.05, uBloomAmt: 1, uCa: 0.006 + (this.calm ? 0 : 0.012 * pulse), uGrain: 0.022, uSharp: 0.55, uCrt: lead.spec.crt, uFade: Math.min(1, this.fade), uFlash: this.calm ? 0 : pulse * 0.1, uTitle: ti?.tex ?? g.black, uTitleAmt: ta, uTitleSeed: ti?.seed ?? 0, uTitleBox: [0.5 - tw / 2, 0.1, tw, th], uRip: this.rip }); for (let i = 2; i < 32; i += 4) this.rip[i] += f.dt;
+    g.pass(this.p.final, this.sink, { ...u, uX: out.tex, uBloom: prev.tex, uLow: this.bloom[(n - 1) * 2].tex, uStreak: s0.tex, uStreakAmt: 0.05, uBloomAmt: 1, uCa: 0.006 + (this.calm ? 0 : 0.012 * pulse), uGrain: 0.022, uSharp: 0.55, uCrt: lead.spec.crt, uFade: Math.min(1, this.fade), uFlash: this.calm ? 0 : pulse * 0.1, uTitle: ti?.tex ?? g.black, uTitleAmt: ta, uTitleSeed: ti?.seed ?? 0, uTitleBox: [0.5 - tw / 2, 0.1, tw, th], uRip: this.rip }); for (let i = 2; i < 32; i += 4) this.rip[i] += f.dt;
     g.release(out); if (qy) { gl.endQuery(T.TIME_ELAPSED_EXT); this.queries.push(qy); }
   }
   /** Resolution scaling: back off when frames are missed, creep up again when they are not. */

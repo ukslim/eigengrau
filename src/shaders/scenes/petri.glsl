@@ -18,7 +18,7 @@ vec4 render(vec2 p){
   if(mode==0){ // liquid chrome
     c=env(r)*mix(.75,1.25,f.x); c*=mix(vec3(1),film(sat(n.z),1.5+f.y*1.5+uTime*.05)*1.4,.45); c+=sp*2.5*uKeys[2]; a=1.;
   } else if(mode==1){ // topographic neon
-    float lv=f.x*9.-uTime*.35; float w=fwidth(lv)+1e-3; float l=smoothstep(1.6,0.,abs(fract(lv+.5)-.5)/w)*sat(1.6-w*1.2);
+    float lv=f.x*9.-uTime*.35; float w=fwidth(lv)*fine(1440.)+1e-3; float l=smoothstep(1.6,0.,abs(fract(lv+.5)-.5)/w)*sat(1.6-w*1.2);
     c=pal(f.x*.55+.15+floor(lv+.5)*.09)*l*(1.6+2.*uKick)+uKeys[0]*.35+pal(f.y*.4+.1)*f.x*f.x*.1; a=max(l,f.x*.3);
   } else if(mode==2){ // stained tissue under a microscope
     vec3 t=pal(.12+f.x*.45+f.y*.22); c=t*(.25+.95*dif)+sp*.8; c+=uKeys[3]*smoothstep(.12,.5,length(f.zw))*.55; c*=.45+.7*f.x+.25*uKick*f.x;
