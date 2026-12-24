@@ -200,12 +200,29 @@ The bright half of the programme:
 | `ft=<0..15>` | Force every transition in the running score to one type (no effect with `scene`) |
 | `start=<beat>` | Start the clock at this beat |
 | `seed=<string>` | Set the seed, overriding the hash |
+| `stereo`, `depth` | Two eyes: see [Stereoscopic 3D](#stereoscopic-3d) |
 | `calm` | See below |
 | `nointro` | Skip the title screen; the first click or key press then starts sound |
 | `notitle` | No movement title cards |
 | `manual` | No animation loop or resolution scaling; drive it from `window.__demo` (`shoot`, `bench`, `soak` in `src/main.ts`) |
 
 Example: `?scene=particles:lorenz+aizawa&warp=1&fb=0.7`
+
+## Stereoscopic 3D
+
+An experiment. Add `?stereo` to the address, for example `?stereo&scene=nave`.
+
+| Parameter | Effect |
+| --- | --- |
+| `stereo` or `stereo=cross` | Side by side with the eyes swapped, to view by crossing your eyes |
+| `stereo=parallel` | Side by side, left eye on the left |
+| `stereo=tv` | The same, squeezed to half width, as 3D televisions and headset video players expect |
+| `stereo=red` | For red-cyan glasses. Colours suffer |
+| `depth=<0..3>` | Strength: 1 by default, 0 is flat |
+
+Only `nave`, `clouds` and `particles` have depth so far. Every other scene is shown flat, at the distance of the screen. So are these three while the space is folded, which would turn depth inside out or tip it sideways, and while they are repainted in a medium, whose brush strokes lie on the screen itself. The liquid lens and neon are the exceptions. The HUD (I) says which is happening.
+
+To give a ray-marched scene depth, call `eye(ro, p, cam, foc, D)` after `look()` and before making the ray, and add `stereo: true` to its entry in `SCENES`. `foc` is the ray's z, and `D` is how far ahead the screen should seem to be, in the scene's own units: nearer things float in front of it. Scenes made of geometry use `eyeAt()` in `src/core/camera.ts` and add `uEye` in the vertex shader; see `particles`. Anything placed relative to the camera must use the position from before the shift, or the eyes will disagree about where it is.
 
 ## Adding a scene
 

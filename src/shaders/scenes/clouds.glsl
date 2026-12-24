@@ -9,7 +9,7 @@ vec3 sky(vec3 rd){ float h=max(rd.y,0.); vec3 c=mix(pal(.46)*1.05,uKeys[1]*1.1+p
 float bal(vec3 q){ float a=atan(q.z,q.x); float d=rcone(vec3(q.x,-q.y,q.z),1.,.26,1.25)-.022*abs(cos(a*9.))*smoothstep(1.,.3,abs(q.y)); d=max(d,-(q.y+1.42)); vec3 b=q+vec3(0,2.02,0); d=min(d,box3(b,vec3(.17,.14,.17))-.03); q.xz=abs(q.xz); d=min(d,cap(q,vec3(.17,-1.9,.17),vec3(.17,-1.4,.17),.012)); return d*.9; }
 vec3 bpos(float i){ vec3 h=h33(vec3(i,uSeed*99.,3.)); float z=mod(h.z*30.+i*4.3-Tb*.55,30.)-3.; return vec3((h.x-.5)*(6.+z*.9)+.5*sin(uTime*.2+i)+sign(h.x-.5)*1.4,.15+h.y*2.7+.25*sin(uTime*.31+i*2.),z); }
 vec4 render(vec2 p){
-  Tb=uFlow; float tr=uFlow*.55; vec3 ro=vec3(0,1.35+.25*sin(uTime*.13),0); sun=normalize(vec3(.75*(uB.z-.5),.12+.16*uB.w,1.)); mat3 cam=look(ro,ro+vec3(.25*sin(uTime*.09),-.13+.08*sin(uTime*.11),1.),.1*sin(uTime*.12)); vec3 rd=cam*normalize(vec3(p,1.35));
+  Tb=uFlow; float tr=uFlow*.55; vec3 ro=vec3(0,1.35+.25*sin(uTime*.13),0); sun=normalize(vec3(.75*(uB.z-.5),.12+.16*uB.w,1.)); mat3 cam=look(ro,ro+vec3(.25*sin(uTime*.09),-.13+.08*sin(uTime*.11),1.),.1*sin(uTime*.12)); eye(ro,p,cam,1.35,4.); vec3 rd=cam*normalize(vec3(p,1.35));
   vec3 off=vec3(0,0,tr); float tm=60.; vec3 ob=vec3(0); bool hit=false; int N=uA.x<.72?7:2;
   for(int i=0;i<N;i++){ // balloons: bounding sphere first, then a short march
     vec3 c=bpos(float(i)); float R=.62+.5*h11(float(i)+7.); vec2 s=isph((ro-c)/R+vec3(0,.6,0),rd,1.75); if(s.y<0.||s.x*R>tm) continue; float t=max(s.x,0.);

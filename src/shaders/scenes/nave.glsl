@@ -15,7 +15,7 @@ float map(vec3 p){ float zz=(fract(p.z/SP)-.5)*SP; float x=abs(p.x);
   float wl=W+.45-x; d=min(d,wl); return min(d,p.y)*.85; }
 #include march
 vec4 render(vec2 p){
-  float z=uFlow*.85+uSeed*90.; vec3 ro=vec3(.8*sin(uTime*.09),1.25+.8*sin(uTime*.07+uA.x*6.),z); mat3 cam=look(ro,ro+vec3(.35*sin(uTime*.11),.28+.22*sin(uTime*.083),1.),.1*sin(uTime*.13)); vec3 rd=cam*normalize(vec3(p,1.05)); float sg=uA.y>.5?1.:-1.; L=normalize(vec3(sg*1.,.62,.32)); // toward the sun
+  float z=uFlow*.85+uSeed*90.; vec3 ro=vec3(.8*sin(uTime*.09),1.25+.8*sin(uTime*.07+uA.x*6.),z); mat3 cam=look(ro,ro+vec3(.35*sin(uTime*.11),.28+.22*sin(uTime*.083),1.),.1*sin(uTime*.13)); eye(ro,p,cam,1.05,2.5); vec3 rd=cam*normalize(vec3(p,1.05)); float sg=uA.y>.5?1.:-1.; L=normalize(vec3(sg*1.,.62,.32)); // toward the sun
   float t=.02,d; bool hit=false; for(int i=0;i<110;i++){ d=map(ro+rd*t); if(d<.0012*t+.0004){hit=true;break;} t+=d; if(t>46.) break; }
   vec3 q=ro+rd*t; vec3 col=vec3(0); float m; float wx=W+.45; vec3 stone=mix(vec3(.6,.52,.42),pal(.45),.35)*.95;
   float fl=0.; vec3 rq=q,rr=rd; if(hit){ vec3 n=normalAt(q,.003+.0008*t); bool flo=q.y<.02; 

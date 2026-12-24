@@ -7,6 +7,7 @@ import { Transport } from './audio/transport';
 import { Director } from './director';
 import { Renderer } from './renderer';
 import { LEAN, POINT } from './core/camera';
+import { Stereo } from './core/stereo';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const q = new URLSearchParams(location.search), manual = q.has('manual');
@@ -22,7 +23,7 @@ async function boot() {
   const fit = () => { const dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, 2560 / (innerWidth * dpr), 1440 / (innerHeight * dpr)); const w = Math.round((innerWidth * dpr * k) / 2) * 2, h = Math.round((innerHeight * dpr * k) / 2) * 2; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } };
   fit(); addEventListener('resize', fit); canvas.addEventListener('webglcontextlost', () => location.reload());
   const strong = strongGpu(g.gl); const ctx: Ctx = { g, quality: { particles: strong ? 1024 : 512, heavy: strong } };
-  const score = new Score(seed), tr = new Transport(score, manual, +(q.get('start') ?? 0)), solo = q.has('scene') ? customShot(q, seed) : undefined, R = new Renderer(g, { calm, manual }), D = new Director(ctx, score, solo); const title = (m: Movement) => { if (!q.has('notitle')) R.showTitle(m.theme.title, m.theme.sub); }; D.onMovement = (m) => { if (document.body.classList.contains('live')) title(m); };
+  const score = new Score(seed), tr = new Transport(score, manual, +(q.get('start') ?? 0)), solo = q.has('scene') ? customShot(q, seed) : undefined, stereo = Stereo.from(q), R = new Renderer(g, { calm, manual, stereo }), D = new Director(ctx, score, solo); const title = (m: Movement) => { if (!q.has('notitle')) R.showTitle(m.theme.title, m.theme.sub); }; D.onMovement = (m) => { if (document.body.classList.contains('live')) title(m); };
   let acc = 0, ticks = 0, energy = 0.3, live = false, frames = 0, held = 0, card = false;
   const frame = (dt: number) => {
     acc += dt * 60; const steps = Math.floor(acc + 1e-6); acc -= steps; ticks += steps; const { s } = score.at(tr.beat); energy += (s.energy - energy) * Math.min(1, dt * 1.5); const k = calm ? 0.35 : 1;
@@ -30,7 +31,7 @@ async function boot() {
     POINT.live += ((held > 0 ? 1 : 0) - POINT.live) * Math.min(1, dt * 3); held -= dt; for (const [i, v] of [POINT.x, POINT.y].entries()) LEAN[i] += (v * POINT.live - LEAN[i]) * Math.min(1, dt * 2.6);
     if (D.update(f)) { live = true; R.fade += dt / 2.5; R.frame(D, f); frames++; if (card) { card = false; postcard(canvas, D); } }
   };
-  const info = $('#info'), hud = () => { const n = D.cur!, x = n.spec, b = D.next, ph = [...x.phases].reverse().find((p) => p.at <= tr.beat - n.start) ?? x.phases[0]; info.textContent = [`seed      ${seed}`, `movement  ${n.m.theme.title} · ${n.m.bpm} bpm · ${score.at(tr.beat).s.kind}`, `scene     ${x.a}${x.b ? ` + ${x.b} (${MIXES[x.mix]})` : ''}`, `field     ${x.field}`, `warp      ${WARPS[FORCE.warp ?? ph.warp]}${ph.fb ? ' + feedback' : ''}`, `medium    ${STYLES[FORCE.style ?? ph.style]}`, `palette   ${x.palette.name}`, b ? `next      ${b.spec.a} via ${TRANSITIONS[b.spec.trans]} in ${Math.max(0, Math.ceil(b.start - tr.beat))} beats` : '', `gpu       ${R.gpuMs.toFixed(1)} ms @ ${(R.rs * 100).toFixed(0)}%  ${canvas.width}×${canvas.height}`].join('\n'); };
+  const info = $('#info'), hud = () => { const n = D.cur!, x = n.spec, b = D.next, ph = [...x.phases].reverse().find((p) => p.at <= tr.beat - n.start) ?? x.phases[0]; info.textContent = [`seed      ${seed}`, `movement  ${n.m.theme.title} · ${n.m.bpm} bpm · ${score.at(tr.beat).s.kind}`, `scene     ${x.a}${x.b ? ` + ${x.b} (${MIXES[x.mix]})` : ''}`, `field     ${x.field}`, `warp      ${WARPS[FORCE.warp ?? ph.warp]}${ph.fb ? ' + feedback' : ''}`, `medium    ${STYLES[FORCE.style ?? ph.style]}`, `palette   ${x.palette.name}`, ...(stereo ? [`stereo    ${stereo.name} · ${n.shot?.flat(ph) || 'in depth'}`] : []), b ? `next      ${b.spec.a} via ${TRANSITIONS[b.spec.trans]} in ${Math.max(0, Math.ceil(b.start - tr.beat))} beats` : '', `gpu       ${R.gpuMs.toFixed(1)} ms @ ${(R.rs * 100).toFixed(0)}%  ${canvas.width}×${canvas.height}`].join('\n'); };
 
   // --- controls
   const intro = $('#intro'), begin = async () => { if (intro.classList.contains('gone')) return; intro.classList.add('gone'); document.body.classList.add('live'); countOnce('started', 'started'); countMinutes(); if (D.cur && !solo) title(D.cur.m); try { await tr.start(); } catch (e) { console.error('audio failed', e); } };
@@ -38,8 +39,8 @@ async function boot() {
   let idle = 0; const wake = () => { document.body.classList.add('awake'); clearTimeout(idle); idle = window.setTimeout(() => document.body.classList.remove('awake'), 2200); }; addEventListener('pointermove', wake);
   // the picture is an instrument: lean to look, press to ripple, drag to play
   let lx = 0, ly = 0, lt = 0; const touch = (e: PointerEvent, hit: boolean) => {
-    POINT.x = (e.clientX / innerWidth) * 2 - 1; POINT.y = 1 - (e.clientY / innerHeight) * 2; held = 3; const now = performance.now(); if (!hit && (!POINT.down || now - lt < 110 || Math.hypot(e.clientX - lx, e.clientY - ly) < 34)) return;
-    lx = e.clientX; ly = e.clientY; lt = now; R.ripple(e.clientX / innerWidth, 1 - e.clientY / innerHeight, Math.random() * 0.6 + 0.25); tr.touch(e.clientX / innerWidth, 1 - e.clientY / innerHeight); };
+    const ex = e.clientX / innerWidth, px = stereo?.across(ex) ?? ex; POINT.x = px * 2 - 1; POINT.y = 1 - (e.clientY / innerHeight) * 2; held = 3; const now = performance.now(); if (!hit && (!POINT.down || now - lt < 110 || Math.hypot(e.clientX - lx, e.clientY - ly) < 34)) return;
+    lx = e.clientX; ly = e.clientY; lt = now; R.ripple(px, 1 - e.clientY / innerHeight, Math.random() * 0.6 + 0.25); tr.touch(px, 1 - e.clientY / innerHeight); };
   canvas.addEventListener('pointerdown', (e) => { if (!menu.hidden) { showMenu(false); return; } POINT.down = true; touch(e, true); }); addEventListener('pointermove', (e) => touch(e, false)); for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, () => { POINT.down = false; });
   const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => {});
   canvas.addEventListener('dblclick', () => { if (!document.fullscreenElement) full(); }); // in only: quick clicks to play should not throw you out

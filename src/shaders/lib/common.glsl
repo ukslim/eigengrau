@@ -15,6 +15,7 @@ uniform sampler2D uPal, uField, uSpec, uBlue;
 uniform sampler3D uNoise;
 uniform vec3 uKeys[4];    // shadow, mid, light, accent
 uniform vec2 uPtr;        // where the viewer is leaning (-1..1, eased, fades to 0)
+uniform float uEye;       // stereo: where this eye sees something infinitely far away, relative to where one eye alone would (in p units; left < 0 < right, 0 = not stereo)
 
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 float sat(float x){ return clamp(x,0.,1.); }
@@ -51,7 +52,8 @@ vec3 curl(vec3 p){ const float e=.35; vec3 a=tn4(p+vec3(0,e,0)).rgb-tn4(p-vec3(0
 vec3 pal(float t){ return texture(uPal, vec2(t,.5)).rgb; }
 vec4 field(vec2 uv){ return texture(uField, uv); }
 float spec(float f){ return texture(uSpec, vec2(clamp(f,0.004,.996),.5)).r; }
-vec4 blue(vec2 fc){ return fract(texture(uBlue, (fc+.5)/64.) + fract(uTime*37.)*.618); }
+// stereo: different grain in each eye, or it hangs on the screen like dust on a window
+vec4 blue(vec2 fc){ if(uEye>0.) fc+=vec2(23,41); return fract(texture(uBlue, (fc+.5)/64.) + fract(uTime*37.)*.618); }
 
 float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
 float smax(float a,float b,float k){ return -smin(-a,-b,k); }
@@ -62,6 +64,8 @@ float torus(vec3 p,vec2 t){ return length(vec2(length(p.xz)-t.x,p.y))-t.y; }
 // thin-film interference tint, c = cos(view angle), d = film thickness (~1..4)
 vec3 film(float c,float d){ float x=d*sqrt(1.-(1.-c*c)*.5); return .5+.5*cos(TAU*(x*vec3(1.,1.22,1.5)+vec3(0.,.02,.05))); }
 mat3 look(vec3 ro,vec3 ta,float roll){ vec3 f=normalize(ta-ro), r=normalize(cross(f,vec3(sin(roll),cos(roll),0.))), u=cross(r,f); f=normalize(f+r*uPtr.x*.38+u*uPtr.y*.26); r=normalize(cross(f,u)); return mat3(r,cross(r,f),f); }
+// Stereo: call between look() and the ray. Moves sideways to this eye and shears the view, so whatever is D ahead lands on the screen, nearer things float in front and further ones sit behind. foc = the z given to the ray.
+void eye(inout vec3 ro,inout vec2 p,mat3 cam,float foc,float D){ ro+=cam[0]*(uEye*D/foc); p.x-=uEye; }
 float ellip(vec3 p,vec3 r){ float a=length(p/r),b=length(p/(r*r)); return a*(a-1.)/max(b,1e-4); }
 float cap(vec3 p,vec3 a,vec3 b,float r){ vec3 q=p-a,d=b-a; return length(q-d*sat(dot(q,d)/dot(d,d)))-r; }
 float rcone(vec3 p,float r1,float r2,float h){ vec2 q=vec2(length(p.xz),p.y); float b=(r1-r2)/h,a=sqrt(1.-b*b),k=dot(q,vec2(-b,a)); if(k<0.) return length(q)-r1; if(k>a*h) return length(q-vec2(0,h))-r2; return dot(q,vec2(a,b))-r1; }

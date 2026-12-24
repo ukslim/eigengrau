@@ -12,6 +12,8 @@ export function look(ro: V3, ta: V3, roll: number): number[] {
   const [x, y] = LEAN; f = norm([0, 1, 2].map((i) => f[i] + r[i] * x * 0.38 + u[i] * y * 0.26) as V3); r = norm(cross(f, u)); u = cross(r, f);
   return [...r, ...u, ...f];
 }
+/** Stereo: the camera moved sideways to one eye, for a scene whose focus is `dist` ahead. The vertex shader adds uEye to x after the divide. The same sums as eye() in GLSL. */
+export function eyeAt(ro: V3, cam: number[], eye: number, fov: number, dist: number): V3 { const k = (eye * dist) / fov; return [ro[0] + cam[0] * k, ro[1] + cam[1] * k, ro[2] + cam[2] * k]; }
 /** 4D rotation as a product of plane rotations; planes given as axis pairs. */
 export function rot4(planes: [number, number, number][]): number[] {
   let m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];

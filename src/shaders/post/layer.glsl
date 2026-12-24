@@ -1,12 +1,12 @@
 #include frag
 // Compose two scenes into one picture, then bend the space they share.
-uniform sampler2D uX,uY; uniform int uMix; uniform float uMixAmt; uniform int uWarp; uniform float uWarpAmt; uniform vec4 uW; uniform float uExpo;
+uniform sampler2D uX,uY; uniform int uMix; uniform float uMixAmt; uniform int uWarp; uniform float uWarpAmt; uniform vec4 uW; uniform float uExpo,uFar; // uFar: stereo, slides a flat Y back to the horizon
 vec4 X(vec2 p){ return texture(uX,p*vec2(uRes.y/uRes.x,1.)*.5+.5); }
 vec4 Y(vec2 p){ return texture(uY,p*vec2(uRes.y/uRes.x,1.)*.5+.5); }
 vec2 mir(vec2 p){ vec2 a=vec2(uRes.x/uRes.y,1.); return abs(mod(p-a,4.*a)-2.*a)-a; } // reflect at screen edge
 vec4 comp(vec2 p){
   if(uMix==0) return X(p);
-  if(uMix==1){ vec4 a=X(p),b=Y(p); return vec4(mix(b.rgb,a.rgb,a.a),max(a.a,b.a)); }                 // depth key: B fills A's distance
+  if(uMix==1){ vec4 a=X(p),b=Y(uFar==0.?p:mir(p-vec2(uFar,0))); return vec4(mix(b.rgb,a.rgb,a.a),max(a.a,b.a)); }                 // depth key: B fills A's distance
   if(uMix==2){ vec4 a=X(p),b=Y(p); return vec4(a.rgb+b.rgb*mix(1.,.5,a.a),max(a.a,b.a)); }            // light on light
   if(uMix==3){ float e=.012; float l=lum(Y(p).rgb),lx=lum(Y(p+vec2(e,0)).rgb)-l,ly=lum(Y(p+vec2(0,e)).rgb)-l; vec2 g=vec2(lx,ly); g/=1.+length(g)*2.; vec4 a=X(mir(p-g*.22)); return vec4(a.rgb*(1.-.35*sat(l))+Y(p).rgb*.45+uKeys[2]*pow(sat(dot(normalize(vec3(-g*4.,1.)),normalize(vec3(-.5,.6,.6)))),20.)*sat(l*3.)*.4,a.a); } // B is a lens over A
   if(uMix==4){ float f=field(p*.22+.5).x; float k=smoothstep(.42,.56,f); float ed=smoothstep(.12,.0,abs(f-.49)); vec4 c=mix(X(p),Y(p),k); c.rgb*=1.-.6*ed; c.rgb+=pal(.6+f)*pow(ed,3.)*(.35+1.4*uKick); return c; } // the simulation decides
