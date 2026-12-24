@@ -14,4 +14,22 @@ body.live:not(.awake) { cursor: none; }
 #intro.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 1.4s, visibility 0s 1.4s; }
 #info { position: fixed; left: 1.4rem; bottom: 1.4rem; font: 12px/1.65 ui-monospace, Menlo, monospace; white-space: pre; padding: 0.9rem 1.1rem; background: #000a; border-radius: 6px; display: none; }
 .hud #info { display: block; }
+/* phones and tablets: no keys to list; a corner to tap instead */
+.taps, #spot, #intro .hint, #menu { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .keys { display: none; }
+  .taps { display: inline; }
+  #spot { display: block; position: fixed; top: 10px; right: 10px; width: 84px; height: 84px; border: 0; border-radius: 50%; background: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #intro .hint { display: block; position: absolute; top: 10px; right: 10px; width: 84px; height: 84px; pointer-events: none; filter: drop-shadow(0 0 1px #000a) drop-shadow(0 0 6px #0009); }
+  .hint svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .hint circle { fill: none; stroke: url(#dots); stroke-width: 5.5; stroke-linecap: round; stroke-dasharray: 0.1 11.684; animation: march 1.6s linear infinite; }
+  .hint span { position: absolute; inset: 0; display: grid; place-content: center; font-size: 0.75rem; letter-spacing: 0.14em; text-indent: 0.14em; }
+  #menu:not([hidden]) { display: grid; gap: 2px; position: fixed; top: 10px; right: 10px; margin-top: 90px; max-height: calc(100% - 110px); overflow: auto; padding: 0.4rem; background: #000c; border-radius: 14px; }
+  #menu button { border: 0; background: none; color: inherit; font: inherit; font-size: 0.95rem; text-align: right; padding: 0.7rem 1rem; border-radius: 9px; touch-action: manipulation; }
+  #menu button:active { background: #fff2; }
+  @media (max-height: 520px) { #menu:not([hidden]) { grid-template-columns: 1fr 1fr; } }
+  #info { max-width: calc(100% - 2.8rem); white-space: pre-wrap; }
+}
+@keyframes march { to { stroke-dashoffset: -11.784; } }
+@media (prefers-reduced-motion: reduce) { .hint circle { animation: none; } }
 #err { position: fixed; inset: 0; display: none; place-content: center; background: #000; padding: 2rem; text-align: center; }

@@ -34,15 +34,27 @@ async function boot() {
 
   // --- controls
   const intro = $('#intro'), begin = async () => { if (intro.classList.contains('gone')) return; intro.classList.add('gone'); document.body.classList.add('live'); countOnce('started', 'started'); countMinutes(); if (D.cur && !solo) title(D.cur.m); try { await tr.start(); } catch (e) { console.error('audio failed', e); } };
-  intro.addEventListener('click', (e) => { if (!(e.target as Element).closest('a')) void begin(); }); let idle = 0; const wake = () => { document.body.classList.add('awake'); clearTimeout(idle); idle = window.setTimeout(() => document.body.classList.remove('awake'), 2200); }; addEventListener('pointermove', wake);
+  intro.addEventListener('click', (e) => { if (!(e.target as Element).closest('a')) void begin(); });
+  let idle = 0; const wake = () => { document.body.classList.add('awake'); clearTimeout(idle); idle = window.setTimeout(() => document.body.classList.remove('awake'), 2200); }; addEventListener('pointermove', wake);
   // the picture is an instrument: lean to look, press to ripple, drag to play
   let lx = 0, ly = 0, lt = 0; const touch = (e: PointerEvent, hit: boolean) => {
     POINT.x = (e.clientX / innerWidth) * 2 - 1; POINT.y = 1 - (e.clientY / innerHeight) * 2; held = 3; const now = performance.now(); if (!hit && (!POINT.down || now - lt < 110 || Math.hypot(e.clientX - lx, e.clientY - ly) < 34)) return;
     lx = e.clientX; ly = e.clientY; lt = now; R.ripple(e.clientX / innerWidth, 1 - e.clientY / innerHeight, Math.random() * 0.6 + 0.25); tr.touch(e.clientX / innerWidth, 1 - e.clientY / innerHeight); };
-  canvas.addEventListener('pointerdown', (e) => { POINT.down = true; touch(e, true); }); addEventListener('pointermove', (e) => touch(e, false)); for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, () => { POINT.down = false; });
-  const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => {}); canvas.addEventListener('dblclick', full);
+  canvas.addEventListener('pointerdown', (e) => { if (!menu.hidden) { showMenu(false); return; } POINT.down = true; touch(e, true); }); addEventListener('pointermove', (e) => touch(e, false)); for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, () => { POINT.down = false; });
+  const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => {});
+  canvas.addEventListener('dblclick', () => { if (!document.fullscreenElement) full(); }); // in only: quick clicks to play should not throw you out
+  // what the keys do, and on phones and tablets what the menu does
+  const cycle = (what: 'style' | 'warp') => { const c = D.cur!, x = c.spec, ph = [...x.phases].reverse().find((p) => p.at <= tr.beat - c.start) ?? x.phases[0]; FORCE[what] = ((FORCE[what] ?? ph[what]) + 1) % (what === 'style' ? STYLES : WARPS).length; };
+  const acts = { next: () => D.skip(tr.beat), style: () => cycle('style'), warp: () => cycle('warp'), postcard: () => { card = true; }, info: () => { document.body.classList.toggle('hud'); }, mute: () => tr.setMute(!tr.muted), full,
+    new: () => { const u = new URL(location.href); u.searchParams.delete('seed'); u.hash = Math.random().toString(36).slice(2, 8); history.replaceState(null, '', u); location.reload(); } };
+  const keys: Record<string, keyof typeof acts> = { ' ': 'next', arrowright: 'next', s: 'style', w: 'warp', p: 'postcard', i: 'info', m: 'mute', f: 'full', n: 'new' };
   addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (!intro.classList.contains('gone')) { if (e.key === 'Tab' || e.key === 'Shift' || (e.target as Element).closest?.('#intro a')) return; if (e.key === 'f') full(); void begin(); return; }
-    const k = e.key.toLowerCase(); if (k === ' ' || k === 'arrowright') { e.preventDefault(); D.skip(tr.beat); } else if (k === 'f') full(); else if (k === 'm') tr.setMute(!tr.muted); else if (k === 'i') document.body.classList.toggle('hud'); else if (k === 's' || k === 'w') { const c = D.cur!, x = c.spec, ph = [...x.phases].reverse().find((p) => p.at <= tr.beat - c.start) ?? x.phases[0]; if (k === 's') FORCE.style = ((FORCE.style ?? ph.style) + 1) % STYLES.length; else FORCE.warp = ((FORCE.warp ?? ph.warp) + 1) % WARPS.length; } else if (k === 'p') card = true; else if (k === 'n') { const u = new URL(location.href); u.searchParams.delete('seed'); u.hash = Math.random().toString(36).slice(2, 8); history.replaceState(null, '', u); location.reload(); } });
+    const k = e.key.toLowerCase(); if (k === 'escape') showMenu(false); const a = keys[k]; if (!a) return; if (a === 'next') e.preventDefault(); acts[a](); });
+  // an unmarked corner opens the menu; the title screen draws a ring round it
+  const spot = $<HTMLButtonElement>('#spot'), menu = $('#menu'), showMenu = (on: boolean) => { menu.hidden = !on; menu.querySelector('[data-act="mute"]')!.textContent = tr.muted ? 'Sound on' : 'Sound off'; spot.setAttribute('aria-expanded', String(on)); };
+  spot.addEventListener('click', () => { const first = !intro.classList.contains('gone'); void begin(); showMenu(first || !!menu.hidden); });
+  if (!document.documentElement.requestFullscreen) menu.querySelector('[data-act="full"]')!.remove(); // iPhones have none
+  menu.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b) return; const a = b.dataset.act as keyof typeof acts; acts[a](); if (a !== 'next' && a !== 'style' && a !== 'warp') showMenu(false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void (navigator as any).wakeLock?.request('screen').catch(() => {}); }); void (navigator as any).wakeLock?.request('screen').catch(() => {});
   if (q.has('nointro') || manual || q.has('scene')) { intro.remove(); document.body.classList.add('live'); addEventListener('pointerdown', () => void begin(), { once: true }); }
 

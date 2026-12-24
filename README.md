@@ -42,7 +42,7 @@ Click or press a key to start with sound.
 | Key | Action |
 | --- | --- |
 | Space, Right arrow | Skip to the next shot |
-| F, or double-click | Fullscreen |
+| F | Fullscreen (double-click also enters it; Esc leaves) |
 | M | Mute |
 | I | What am I looking at (HUD) |
 | N | New universe (new seed, reload) |
@@ -50,7 +50,7 @@ Click or press a key to start with sound.
 | W | Next space warp (until the next shot) |
 | P | Postcard: saves the current frame as a PNG |
 
-It also plays along. Move the pointer and the camera leans, and particles follow; press or drag and the picture ripples, each ripple sounding a note from the current chord. Touch works the same way.
+It also plays along. Move the pointer and the camera leans, and particles follow; press or drag and the picture ripples, each ripple sounding a note from the current chord. Touch works the same way. Phones and tablets have no keys, so tapping the top right corner opens a menu with the same controls.
 
 ## The making of
 
