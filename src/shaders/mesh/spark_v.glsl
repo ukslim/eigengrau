@@ -6,7 +6,7 @@ vec3 dir(float j,Burst b,out float v,out float hs){ vec3 h=h33(vec3(j,b.h.xy*99.
   if(ty<.26){ v=.92+.14*h.z; }                                                                                         // peony
   else if(ty<.42){ float in_=step(.55,h.z); v=mix(1.,.5,in_); hs=in_*.3; }                                                   // double shell
   else if(ty<.56){ d=vec3(cos(a),0,sin(a)); vec3 r=vec3(0,.05*(h.z-.5),0); d+=r; d.yz*=rot(b.h.x*2.+.4); d.xy*=rot(b.h.z*3.); if(h.z>.62){ d=normalize(h-.5)*.35; hs=.3; } } // ring with a pistil
-  else if(ty<.7){ float t=a; d=vec3(.0625*16.*pow(sin(t),3.),.0625*(13.*cos(t)-5.*cos(2.*t)-2.*cos(3.*t)-cos(4.*t)),0.)+(h-.5)*.05; d.xz*=rot((b.h.x-.5)*.9); v=1.05; } // heart
+  else if(ty<.7){ float t=a; d=vec3(.0625*16.*cube(sin(t)),.0625*(13.*cos(t)-5.*cos(2.*t)-2.*cos(3.*t)-cos(4.*t)),0.)+(h-.5)*.05; d.xz*=rot((b.h.x-.5)*.9); v=1.05; } // heart
   else if(ty<.84){ v=.55+.75*h.z; }                                                                                          // willow
   else { float n=floor(h.y*7.); float t=n/7.*TAU+h.x*2.6; d=vec3(cos(t),sin(t),.25*(h.z-.5))*(.15+h.x); hs=h.x*.35; v=1.15; }                                     // pinwheel
   return d; }

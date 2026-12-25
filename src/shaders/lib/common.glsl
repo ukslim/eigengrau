@@ -22,6 +22,9 @@ const float uEye=0.; // a constant, so that everything done with it melts away
 #endif
 
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+// Powers of things that may be negative. pow(x,y) is undefined for x<0: some GPUs work it out anyway, others give NaN and half of a heart disappears.
+float square(float x){ return x*x; }
+float cube(float x){ return x*x*x; }
 float sat(float x){ return clamp(x,0.,1.); }
 vec3 sat3(vec3 x){ return clamp(x,0.,1.); }
 // Detail measured in pixels was designed on screens up to 1440 lines. h = the tallest this picture is ever drawn live, so this is 1 except when filming.

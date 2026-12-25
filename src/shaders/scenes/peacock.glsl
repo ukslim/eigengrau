@@ -10,7 +10,7 @@ vec4 render(vec2 p){
     vec3 c=mix(pal(.20+.05*sin(vw)),pal(.34+.08*sin(vw*1.3)),.5+.5*ba2)*(.5+.4*ba); c+=film(.6+.4*sin(vw),1.6+a)*.13; c*=.55+.6*smoothstep(-1.6,.6,q.x);
     vec2 e=q-vec2(.18,0.); float d1=length(e*vec2(1.,1.22)),d2=length((q-vec2(.14,0.))*vec2(1.,1.12)),hx=length((q-vec2(.1,0.))*vec2(1.05,1.1)+vec2(-.10*smoothstep(.22,.0,a),0.)); 
     c=mix(c,pal(.42+.05*sin(vw))*(.75+.35*ba),smoothstep(.66,.62,d1)); c=mix(c,mix(pal(.62),pal(.5),.35)*(.85+.25*ba),smoothstep(.54,.50,d1)); c=mix(c,pal(.33)*1.05+film(.7,2.+sin(vw))*.25,smoothstep(.40,.37,d2)); c=mix(c,pal(.13)*1.3+pal(.7)*.12,smoothstep(.25,.22,hx)); 
-    float g=exp(-pow((d2-.3)*9.,2.)); c+=pal(.36)*g*(.25+1.5*uKick*(.5+.5*sin(best*.21-uBeat*PI))); c+=pal(.5)*pow(sat(1.-length(q-vec2(.05,.12))*3.2),3.)*.8; c+=pal(.5)*smoothstep(.022,.006,a)*smoothstep(-.05,-.3,q.x)*.45; float f=field(p*.23+.5).x; c+=pal(.62)*smoothstep(.55,.85,f)*uFieldAmt*.28; float z=abs(q.y)/.8; c*=(1.-.45*z*z)*mix(.42,1.,sh); col=c*(1.2-.2*r); al=1.; }
+    float g=exp(-square((d2-.3)*9.)); c+=pal(.36)*g*(.25+1.5*uKick*(.5+.5*sin(best*.21-uBeat*PI))); c+=pal(.5)*pow(sat(1.-length(q-vec2(.05,.12))*3.2),3.)*.8; c+=pal(.5)*smoothstep(.022,.006,a)*smoothstep(-.05,-.3,q.x)*.45; float f=field(p*.23+.5).x; c+=pal(.62)*smoothstep(.55,.85,f)*uFieldAmt*.28; float z=abs(q.y)/.8; c*=(1.-.45*z*z)*mix(.42,1.,sh); col=c*(1.2-.2*r); al=1.; }
   if(uA.x>=.5||true){ float o=C*2.; if(r<o){ sS=-.4-.1*(1.-r*r/(o*o)); float t=r/o; vec3 c=mix(pal(.36),pal(.16),t)*(1.1-.5*t*t)+film(1.-t*.6,2.+uTime*.05)*.2; c*=.8+.25*sin(atan(p.y,p.x)*34.+r*70.); col=mix(col,c,smoothstep(o,o-.008,r)); } }
   return vec4(col,al); }
 #include scenefoot
